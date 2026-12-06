@@ -17,9 +17,10 @@
 </nav>
 <p class="site-footer-disclaimer">{{tx("global:footer.disclaimer")}}</p>
 <!--
-  The pride flag, one stripe for each color, the same as the old site.
+  The pride flag, as on the old site: the rainbow, then the stripes that
+  the Progress and intersex flags add, one span each (see _shell.scss).
 -->
-<div class="pride" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span></div>
+<div class="pride" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
 </footer>
 </body>
 </html>

@@ -208,7 +208,16 @@
     height: 0.25rem;
   }
 
-  $colors: #e40303, #ff8c00, #ffed00, #008018, #0066ff, #732982;
+  // The stripes in order, in the standard colors: the rainbow, then what
+  // the Progress flag adds (brown, black, light blue, pink, white), then
+  // the intersex flag's yellow and purple.
+  //
+  // Note that the black stripe all but disappears on the dark footer. It
+  // did on the old site too, and leaving it out would break the flag.
+  //
+  $colors: #e40303, #ff8c00, #ffed00, #008018, #0066ff, #732982,
+           #613915, #000000, #55cdfc, #f7a8b8, #ffffff,
+           #ffd800, #7902aa;
 
   @each $c in $colors
   {
