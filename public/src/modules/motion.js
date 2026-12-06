@@ -103,14 +103,19 @@ export function add (f)
 // Fade the elements in while they rise by distance pixels into place, one
 // after the other, stagger seconds apart.
 //
-// We move them by their position (top) rather than by a transform where
-// we can. Firefox doesn't snap text under a transform to the pixel grid,
-// even a 2D one (see text above), so it draws the text a fraction of a
-// pixel off for as long as the transform is there, and it visibly snaps
-// into place the moment the transform comes off. Text moved by top is
-// laid out, and snapped, the same way on every frame. An element that is
-// already positioned (absolute, say) can't take top without being moved
-// out of its place, so that one rises by a transform as before.
+// Where we can, we move them by their position (top), not by a transform.
+// Firefox doesn't snap text under a transform to the pixel grid, even a 2D
+// one (see text above), so it draws the text slightly off the pixels for
+// as long as the transform is there, and the text visibly jumps when the
+// transform comes off. Text that top moves is laid out, and snapped, the
+// same way on every frame. An element that is already positioned (say,
+// absolute) would leave its place if it took top, so it gets a transform.
+//
+// Note that we fade the opacity alone and leave visibility be, which
+// autoAlpha would not. An element that is hidden can't keep the focus: a
+// reader who tabs to a link below the fold would lose it as soon as the
+// scroll brought the link into view and its reveal hid it until its turn
+// in the stagger. Faded out, it is just as invisible but keeps the focus.
 //
 function rise (es, distance, {stagger, ...vars})
 {
@@ -119,16 +124,37 @@ function rise (es, distance, {stagger, ...vars})
     const top = getComputedStyle (e).position === 'static';
 
     gsap.fromTo (e,
-                 top ? {autoAlpha: 0, position: 'relative', top: distance}
-                     : {autoAlpha: 0, y: distance},
+                 top ? {opacity: 0, position: 'relative', top: distance}
+                     : {opacity: 0, y: distance},
                  {...text,
                   ...vars,
-                  autoAlpha: 1,
+                  opacity: 1,
                   delay: i * stagger,
                   ...(top ? {top: 0, clearProps: 'position,top'}
                           : {y: 0, clearProps: 'transform'})});
   });
 }
+
+// If focus lands in an element that is still coming in (it may also be
+// waiting for its turn in the stagger), then bring it in at once. A focus
+// ring on something that we are still fading and moving is no use to the
+// reader who tabbed there.
+//
+// Note that an element below the fold has no reveal yet when it takes the
+// focus. The browser then scrolls it into view, its trigger fires, and it
+// fades in over the usual 0.3 seconds, with the focus kept (see rise()).
+// We could finish that one too, but the fade is short and the scroll is
+// moving the page anyway, so it doesn't seem worth the trouble.
+//
+document.addEventListener ('focusin', (ev) =>
+{
+  const e = ev.target instanceof Element
+    ? ev.target.closest ('[data-intro], [data-reveal]')
+    : null;
+
+  if (e !== null)
+    gsap.getTweensOf (e).forEach ((t) => t.progress (1));
+});
 
 // Bring in the page in root: its data-intro elements in a short stagger,
 // unless this is the page the server rendered (cold), whose top is shown
