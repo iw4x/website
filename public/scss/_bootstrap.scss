@@ -1,0 +1,44 @@
+// Copyright (c) the IW4x authors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+// Bootstrap, configured.
+//
+// Bootstrap's reboot makes scrolling smooth, which we turn off: ScrollTrigger
+// measures where things are by scrolling there, and a smooth scroll turns
+// each of those jumps into an animation that it then measures halfway
+// through. Its dark mode we turn off too, since our colors switch by
+// themselves (see _tokens.scss).
+//
+
+$enable-smooth-scroll: false;
+$enable-dark-mode: false;
+$enable-shadows: false;
+$enable-gradients: false;
+$enable-rounded: false;
+$enable-reduced-motion: true;
+
+$font-family-sans-serif: Inter, 'Inter Fallback', system-ui, -apple-system,
+  'Segoe UI', 'Noto Sans', 'Noto Sans SC', 'Noto Sans JP', 'Noto Sans KR',
+  sans-serif;
+
+$font-size-base: 1rem;
+$line-height-base: 1.5;
+$headings-margin-bottom: 0;
+$headings-font-weight: 700;
+$paragraph-margin-bottom: 0;
+
+$grid-breakpoints: (
+  xs: 0,
+  sm: 40rem,
+  md: 48rem,
+  lg: 64rem,
+  xl: 80rem
+);
+
+@import 'bootstrap/scss/functions';
+@import 'bootstrap/scss/variables';
+@import 'bootstrap/scss/maps';
+@import 'bootstrap/scss/mixins';
+@import 'bootstrap/scss/root';
+@import 'bootstrap/scss/reboot';
+@import 'bootstrap/scss/helpers/visually-hidden';

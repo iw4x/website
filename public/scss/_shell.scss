@@ -1,0 +1,220 @@
+// Copyright (c) the IW4x authors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+// The parts of the page that ajaxify keeps (see header.tpl): the header,
+// the hero scene under the top of the page, and the footer.
+//
+
+.site-header
+{
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 10;
+  padding: 0 1.5rem;
+  background: transparent;
+}
+
+.site-nav ul
+{
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem 1.25rem;
+  max-width: 64rem;
+  min-height: var(--header-height);
+  margin: 0 auto;
+  padding: 0;
+  list-style: none;
+
+  @media (min-width: 30rem)
+  {
+    column-gap: 1.75rem;
+  }
+}
+
+.site-nav a
+{
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  font-size: 0.875rem;
+  color: var(--muted);
+  text-underline-offset: 4px;
+  transition: color 150ms ease-out;
+
+  &:hover,
+  &[aria-current='page']
+  {
+    color: var(--foreground);
+  }
+
+  // The link of the page that is showing stays underlined, as the others
+  // are while the pointer is on them.
+  //
+  &:hover,
+  &[aria-current='page']
+  {
+    text-decoration: underline;
+  }
+}
+
+// The hero scene.
+//
+// It lies at the top of the page, under it, and is as tall as the top of
+// the page that is showing: hero.js sets its height to that of the element
+// with data-hero, and the heights below are only its first guess, so that
+// it is about right before the script runs. A page without a hero gets a
+// band as tall as the header, which keeps the header readable.
+//
+// The canvas is as large as the viewport whatever the height of the scene,
+// and centered in it, so that a change of height (from the homepage to the
+// server list, say) clips the picture rather than resizing it. Resizing
+// would mean a new drawing buffer and a new frame at the new size, which
+// is far more work than moving a clip.
+//
+// Note that the scene is absolute rather than fixed, so that it scrolls
+// with the page without being drawn again, and that it is contained, so
+// that a change of its height lays out nothing but itself.
+//
+.hero
+{
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 0;
+  height: var(--header-height);
+  overflow: hidden;
+  background: var(--background);
+  contain: strict;
+  pointer-events: none;
+
+  .page-home &
+  {
+    height: 100svh;
+  }
+
+  .page-servers &
+  {
+    height: 20rem;
+  }
+}
+
+.hero-scene
+{
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+
+  canvas
+  {
+    position: absolute;
+    top: 50%;
+    left: 0;
+    width: 100%;
+    height: 100svh;
+    translate: 0 -50%;
+  }
+}
+
+.hero-scrim
+{
+  position: absolute;
+  inset: 0;
+}
+
+.hero-scrim-pool
+{
+  background: radial-gradient(at 50% 42%,
+    color-mix(in oklch, var(--background) 60%, transparent),
+    color-mix(in oklch, var(--background) 15%, transparent) 65%,
+    transparent);
+}
+
+.hero-scrim-fade
+{
+  background: linear-gradient(to bottom,
+    color-mix(in oklch, var(--background) 40%, transparent),
+    color-mix(in oklch, var(--background) 15%, transparent) 45%,
+    var(--background));
+}
+
+#content
+{
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  outline: 0;
+}
+
+.site-footer
+{
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  padding: 1.25rem 1.5rem 2.5rem;
+  border-top: 1px solid var(--rule);
+  font-size: 0.875rem;
+  color: var(--muted);
+
+  ul
+  {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem 1.5rem;
+    max-width: 64rem;
+    margin: 0 auto 1.5rem;
+    padding: 0;
+    list-style: none;
+  }
+
+  a
+  {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 2.75rem;
+    transition: color 150ms ease-out;
+
+    &:hover
+    {
+      color: var(--foreground);
+      text-decoration: underline;
+    }
+  }
+}
+
+.site-footer-disclaimer
+{
+  max-width: 36rem;
+  margin: 0 auto 2rem;
+  text-align: center;
+  text-wrap: balance;
+}
+
+.pride
+{
+  display: flex;
+  justify-content: center;
+
+  span
+  {
+    width: 0.75rem;
+    height: 0.25rem;
+  }
+
+  $colors: #e40303, #ff8c00, #ffed00, #008018, #0066ff, #732982;
+
+  @each $c in $colors
+  {
+    span:nth-child(#{index($colors, $c)})
+    {
+      background: $c;
+    }
+  }
+}

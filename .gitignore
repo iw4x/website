@@ -1,0 +1,15 @@
+node_modules/
+build/
+coverage/
+.nyc_output/
+logs/
+test-results/
+config.json
+.eslintcache
+*.swp
+.DS_Store
+.idea/
+.vscode/
+
+/package.json
+package-lock.json

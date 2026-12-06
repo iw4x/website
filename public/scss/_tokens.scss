@@ -1,0 +1,109 @@
+// Copyright (c) the IW4x authors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+// The design tokens: the palette, and the roles we give its colors, light
+// and dark. The dark roles also apply wherever .theme-dark is, which is
+// the header and the tops of the pages that lie over the hero scene, dark
+// whatever the reader's preference.
+//
+
+@font-face
+{
+  font-family: Inter;
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url('fonts/latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6,
+    U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+2074, U+20AC,
+    U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face
+{
+  font-family: Inter;
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url('fonts/latin-ext.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7,
+    U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F,
+    U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F,
+    U+A720-A7FF;
+}
+
+// Arial adjusted to Inter's metrics, so that the text doesn't move when
+// Inter arrives and replaces it.
+//
+@font-face
+{
+  font-family: 'Inter Fallback';
+  src: local('Arial');
+  size-adjust: 107.12%;
+  ascent-override: 90.44%;
+  descent-override: 22.52%;
+  line-gap-override: 0%;
+}
+
+@mixin dark
+{
+  --background: var(--neutral-950);
+  --surface: var(--neutral-800);
+  --foreground: var(--neutral-50);
+  --muted: var(--neutral-300);
+  --rule: var(--neutral-800);
+  --accent-edge: var(--lime-400);
+  --accent-text: var(--lime-400);
+  --wordmark-accent: var(--lime-400);
+  --focus-ring: var(--neutral-50);
+}
+
+:root
+{
+  color-scheme: light dark;
+
+  --neutral-50: oklch(98.5% 0 none);
+  --neutral-100: oklch(97% 0 none);
+  --neutral-300: oklch(87% 0 none);
+  --neutral-500: oklch(55.6% 0 none);
+  --neutral-800: oklch(26.9% 0 none);
+  --neutral-950: oklch(14.5% 0 none);
+  --lime-400: oklch(84.1% 0.238 128.85);
+  --lime-500: oklch(76.8% 0.233 130.85);
+  --lime-900: oklch(40.5% 0.101 131.063);
+
+  --background: var(--neutral-100);
+  --surface: var(--neutral-300);
+  --foreground: var(--neutral-950);
+  --muted: var(--neutral-800);
+  --border: var(--neutral-500);
+  --rule: var(--neutral-300);
+  --accent: var(--lime-400);
+  --accent-hover: var(--lime-500);
+  --accent-ink: var(--neutral-950);
+  --accent-edge: var(--lime-900);
+  --accent-text: var(--lime-900);
+  --wordmark-accent: var(--neutral-950);
+  --focus-ring: var(--neutral-950);
+
+  --text-display: clamp(2.5rem, 1.1667rem + 6.6667vw, 6.5rem);
+  --tracking-body: -0.011em;
+  --tracking-heading: -0.0216em;
+  --tracking-display: -0.0223em;
+
+  --header-height: 4.5rem;
+  --ease-out: cubic-bezier(0.215, 0.61, 0.355, 1);
+
+  @media (prefers-color-scheme: dark)
+  {
+    @include dark;
+  }
+}
+
+.theme-dark
+{
+  color-scheme: dark;
+  color: var(--foreground);
+
+  @include dark;
+}

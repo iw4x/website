@@ -1,0 +1,172 @@
+// Copyright (c) the IW4x authors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+// Note that the transitions here are on colors only, which GSAP never
+// animates. A CSS transition on a property that GSAP animates would chase
+// every value GSAP sets and make the animation lag behind itself.
+//
+
+%color-transition
+{
+  transition: color 150ms ease-out, background-color 150ms ease-out,
+    border-color 150ms ease-out;
+}
+
+.btn
+{
+  @extend %color-transition;
+
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 3rem;
+  padding: 0 1.5rem;
+  border: 1px solid transparent;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  user-select: none;
+
+  &:disabled,
+  &[aria-disabled='true']
+  {
+    cursor: progress;
+    opacity: 0.7;
+  }
+}
+
+.btn-sm
+{
+  min-height: 2.75rem;
+  padding: 0 1rem;
+}
+
+.btn-accent
+{
+  border-color: var(--accent-edge);
+  background: var(--accent);
+  color: var(--accent-ink);
+
+  &:hover,
+  &:active
+  {
+    background: var(--accent-hover);
+  }
+}
+
+.btn-outline
+{
+  border-color: var(--border);
+  background: transparent;
+  color: var(--foreground);
+
+  &:hover,
+  &:active
+  {
+    border-color: var(--foreground);
+    background: var(--surface);
+  }
+}
+
+.link
+{
+  @extend %color-transition;
+
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  margin-top: 0.5rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--accent-text);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+
+  &:hover
+  {
+    color: var(--foreground);
+  }
+}
+
+.notice
+{
+  margin-top: 2.5rem;
+  padding-inline-start: 1.25rem;
+  border-inline-start: 2px solid var(--accent-edge);
+}
+
+.notice-center
+{
+  margin-top: 0;
+  padding: 2.5rem 0;
+  border: 0;
+  border-bottom: 1px solid var(--rule);
+  text-align: center;
+
+  .btn
+  {
+    margin-top: 1rem;
+  }
+}
+
+.section
+{
+  width: 100%;
+  padding: 5rem 1.5rem;
+  border-top: 1px solid var(--rule);
+
+  // The first section follows a hero, which has no rule.
+  //
+  &#about
+  {
+    border-top: 0;
+  }
+}
+
+.section-center
+{
+  text-align: center;
+}
+
+.section-body
+{
+  width: 100%;
+  max-width: 64rem;
+  margin: 0 auto;
+}
+
+// The message pages (404, 500), centered in what the header leaves.
+//
+.message
+{
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: calc(100svh - var(--header-height));
+  padding: 4rem 1.5rem;
+  text-align: center;
+
+  .lead
+  {
+    max-width: 30rem;
+  }
+}
+
+.message-code
+{
+  margin-bottom: 0.5rem;
+  font-weight: 600;
+  color: var(--accent-text);
+}
+
+.message-actions
+{
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.75rem;
+  margin-top: 2.5rem;
+}

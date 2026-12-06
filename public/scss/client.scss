@@ -1,0 +1,20 @@
+// Copyright (c) the IW4x authors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+// The stylesheet, built by src/meta/css.js, the same as NodeBB's client
+// styles: Bootstrap's foundation (its variables, mixins, and reboot)
+// configured for us, then our own parts on top.
+//
+// Note that we take none of Bootstrap's components or utilities. The
+// design has its own (see the partials below), and a utility class we
+// don't use is CSS that every reader downloads for nothing.
+//
+
+@import 'bootstrap';
+@import 'tokens';
+@import 'base';
+@import 'components';
+@import 'shell';
+@import 'home';
+@import 'servers';
+@import 'motion';

@@ -1,0 +1,55 @@
+// Copyright (c) the IW4x authors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+// The starting state of what GSAP reveals as it scrolls into view, the
+// elements with data-reveal (see public/src/modules/motion.js).
+//
+// They have to be hidden before the page is first painted, or else they
+// would show and then disappear when the script hides them. But the
+// policy allows no inline script, and the bundle runs after the first
+// paint, so it is up to the stylesheet. It only hides them for a reader
+// who has scripts and wants motion, which is everyone the script will
+// reveal them for.
+//
+// Note that the top of the page (data-intro) is never hidden here: it is
+// what the reader came to see and what the browser measures as the page's
+// largest paint, and having it wait for the bundle would be the opposite
+// of what we want. It only comes in with an animation when ajaxify brings
+// in a page, when the script is there already.
+//
+// Should the script not arrive (blocked, failed, slow), the elements come
+// in by themselves after a few seconds, and they stop doing that as soon
+// as the script says it is there (html.motion). A CSS animation overrides
+// the inline styles GSAP sets, so this one must be gone by the time GSAP
+// takes over, which is exactly what the class is for.
+//
+@media (scripting: enabled) and (prefers-reduced-motion: no-preference)
+{
+  [data-reveal]
+  {
+    opacity: 0;
+  }
+
+  html:not(.motion) [data-reveal]
+  {
+    animation: fallback 400ms ease-out 3s forwards;
+  }
+}
+
+@keyframes fallback
+{
+  to
+  {
+    opacity: 1;
+  }
+}
+
+// Without motion, the scene is simply there once it has a picture.
+//
+@media (prefers-reduced-motion: reduce)
+{
+  .hero-scene[data-ready]
+  {
+    opacity: 1;
+  }
+}

@@ -1,0 +1,321 @@
+// Copyright (c) the IW4x authors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+.home-hero
+{
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 100svh;
+  padding: 6rem 1.5rem 4rem;
+}
+
+.home-hero-body
+{
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  max-width: 30rem;
+  text-align: center;
+}
+
+.wordmark
+{
+  font-size: var(--text-display);
+  line-height: 1;
+  letter-spacing: var(--tracking-display);
+
+  span
+  {
+    color: var(--wordmark-accent);
+  }
+}
+
+.home-hero-tagline
+{
+  margin-top: 1.5rem;
+  color: var(--muted);
+  text-wrap: balance;
+
+  @include media-breakpoint-up (md)
+  {
+    white-space: nowrap;
+  }
+}
+
+.home-hero-actions
+{
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.75rem;
+  width: 100%;
+  margin-top: 2.5rem;
+
+  .btn
+  {
+    flex: 1 1 10rem;
+  }
+}
+
+.home-hero-note
+{
+  margin-top: 1rem;
+  font-size: 0.875rem;
+  color: var(--muted);
+}
+
+.home-hero-community
+{
+  width: 100%;
+  margin-top: 2rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--rule);
+
+  ul
+  {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem 1.75rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  a
+  {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 2.75rem;
+    font-size: 0.875rem;
+    color: var(--muted);
+    transition: color 150ms ease-out;
+
+    &:hover
+    {
+      color: var(--foreground);
+    }
+  }
+}
+
+.home-hero-cue
+{
+  position: absolute;
+  bottom: 1.5rem;
+  left: 50%;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  padding: 0 0.25rem;
+  color: var(--muted);
+  translate: -50% 0;
+  transition: color 150ms ease-out;
+
+  &:hover
+  {
+    color: var(--foreground);
+  }
+}
+
+.features
+{
+  display: grid;
+  gap: 2.5rem 2rem;
+  margin: 3rem 0 0;
+  padding: 0;
+  list-style: none;
+
+  @media (min-width: 24rem)
+  {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  @include media-breakpoint-up (lg)
+  {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  svg
+  {
+    display: block;
+    margin: 0 auto 1.25rem;
+    color: var(--accent-text);
+  }
+
+  h3
+  {
+    font-size: 1rem;
+    font-weight: 600;
+  }
+
+  p
+  {
+    max-width: 30ch;
+    margin: 0.5rem auto 0;
+    font-size: 0.875rem;
+    line-height: 1.5rem;
+    color: var(--muted);
+  }
+}
+
+.guides
+{
+  display: grid;
+  gap: 3rem 4rem;
+
+  @include media-breakpoint-up (md)
+  {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .heading
+  {
+    grid-column: 1 / -1;
+  }
+}
+
+.guide
+{
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+
+  svg
+  {
+    margin-bottom: 1.25rem;
+    color: var(--accent-text);
+  }
+
+  h3
+  {
+    font-size: 1.125rem;
+    font-weight: 600;
+  }
+
+  p
+  {
+    max-width: 43ch;
+    margin-top: 0.75rem;
+    font-size: 0.875rem;
+    line-height: 1.5rem;
+    color: var(--muted);
+  }
+}
+
+// The answers. Opening one animates the height of its .faq-answer (see
+// client/home.js), which is why the padding is on the paragraph inside:
+// padding on the animated element would stay when its height is zero.
+//
+.faq
+{
+  max-width: 45rem;
+  margin: 2rem auto 0;
+  border-top: 1px solid var(--border);
+
+  details
+  {
+    border-bottom: 1px solid var(--rule);
+  }
+
+  summary
+  {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 2rem;
+    min-height: 4rem;
+    font-weight: 600;
+    list-style: none;
+    cursor: pointer;
+    transition: color 150ms ease-out;
+
+    &::-webkit-details-marker
+    {
+      display: none;
+    }
+
+    &:hover
+    {
+      color: var(--accent-text);
+    }
+
+    svg
+    {
+      color: var(--accent-text);
+      transition: rotate 150ms ease-out;
+    }
+  }
+
+  // A closing answer is still open until its animation ends, but its icon
+  // turns back as soon as it starts.
+  //
+  details[open]:not(.closing) > summary svg
+  {
+    rotate: 45deg;
+  }
+}
+
+.faq-answer
+{
+  overflow: hidden;
+
+  p
+  {
+    padding-bottom: 1.5rem;
+    color: var(--muted);
+  }
+}
+
+.releases
+{
+  margin: 2.5rem 0 0;
+  padding: 0;
+  border-top: 1px solid var(--border);
+  list-style: none;
+
+  li
+  {
+    display: grid;
+    gap: 1rem 2rem;
+    padding: 1.5rem 0;
+    border-bottom: 1px solid var(--rule);
+
+    @include media-breakpoint-up (sm)
+    {
+      grid-template-columns: 10rem 1fr;
+      align-items: center;
+    }
+  }
+
+  time
+  {
+    display: block;
+    color: var(--muted);
+  }
+}
+
+.releases-tag
+{
+  display: block;
+  font-weight: 600;
+}
+
+.releases-actions
+{
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+
+  @include media-breakpoint-up (sm)
+  {
+    justify-content: flex-end;
+  }
+}
