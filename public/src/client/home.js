@@ -40,7 +40,7 @@ function toggle (details)
       gsap.fromTo (answer,
                    {height: from},
                    {height: 'auto',
-                    duration: 0.35,
+                    duration: 0.2,
                     ease: 'power2.out',
                     overwrite: true,
                     clearProps: 'height',
@@ -51,7 +51,7 @@ function toggle (details)
       details.classList.add ('closing');
       gsap.to (answer, {
         height: 0,
-        duration: 0.25,
+        duration: 0.15,
         ease: 'power2.in',
         overwrite: true,
         onComplete: () =>

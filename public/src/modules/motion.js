@@ -145,7 +145,7 @@ export function intro (root, cold)
     const is = root.querySelectorAll ('[data-intro]');
 
     if (!cold && is.length !== 0)
-      rise ([...is], 16, {duration: 0.7, ease: 'power3.out', stagger: 0.06});
+      rise ([...is], 16, {duration: 0.3, ease: 'power3.out', stagger: 0.03});
 
     // Batch the reveals, so that the elements that come into view
     // together (a row of features, say) come in as one staggered group
@@ -156,9 +156,9 @@ export function intro (root, cold)
     ScrollTrigger.batch (root.querySelectorAll ('[data-reveal]'), {
       start: 'top 92%',
       once: true,
-      onEnter: (es) => rise (es, 24, {duration: 0.8,
+      onEnter: (es) => rise (es, 24, {duration: 0.3,
                                       ease: 'power3.out',
-                                      stagger: 0.08,
+                                      stagger: 0.04,
                                       overwrite: true})});
   });
 
@@ -178,11 +178,11 @@ let fade = null;
 export function fade_out (content)
 {
   fade ??= gsap.to (content, {autoAlpha: 0,
-                              duration: 0.18,
+                              duration: 0.12,
                               ease: 'power1.in',
                               paused: true});
 
-  fade.duration (moving () ? 0.18 : 0);
+  fade.duration (moving () ? 0.12 : 0);
 
   return new Promise ((resolve) =>
   {
@@ -208,7 +208,7 @@ export function scroll_to (target)
 {
   gsap.to (window, {
     scrollTo: {y: target, autoKill: true},
-    duration: moving () ? 0.8 : 0,
+    duration: moving () ? 0.5 : 0,
     ease: 'power3.inOut',
     overwrite: true});
 }

@@ -110,14 +110,14 @@ function show ()
                    {autoAlpha: 0, scale: 1.06},
                    {autoAlpha: 1,
                     scale: 1,
-                    duration: 2.2,
+                    duration: 1.2,
                     ease: 'power2.out',
                     overwrite: true});
     else
       gsap.set (scene, {autoAlpha: 1, overwrite: true});
   }
   else
-    gsap.to (scene, {autoAlpha: 0, duration: moving () ? 0.4 : 0,
+    gsap.to (scene, {autoAlpha: 0, duration: moving () ? 0.25 : 0,
                      overwrite: true});
 }
 
@@ -144,7 +144,7 @@ function attach (content, animate)
   // done.
   //
   sizing = gsap.to (hero, {height: height (content),
-                           duration: animate && moving () ? 0.7 : 0,
+                           duration: animate && moving () ? 0.3 : 0,
                            ease: 'power3.inOut',
                            overwrite: true,
                            onComplete: () =>
