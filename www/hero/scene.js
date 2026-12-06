@@ -447,7 +447,20 @@ export async function createScene (canvas, options = {}) {
   sky.frustumCulled = false;
   scene.add (sky);
 
-  const camera = new THREE.PerspectiveCamera (50, 1, 0.5, 20000);
+  // We keep the near plane well out, at 4 meters, since it decides how
+  // finely the depth buffer can tell distant surfaces apart: the smallest
+  // step that it resolves at distance d goes as d^2 / near. Any closer and a
+  // brush and the trim on it, a couple of centimeters apart some hundred
+  // meters away, come out at the same depth and flicker in front of each
+  // other as the camera moves.
+  //
+  // The catch is that anything closer than 4 meters is clipped. Our shots
+  // keep tens of meters from the geometry (see shots.json), so this is
+  // fine for now, but a shot that flies close to a wall will need a closer
+  // near plane and probably some other answer to the flicker (say, a
+  // logarithmic depth buffer).
+  //
+  const camera = new THREE.PerspectiveCamera (50, 1, 4, 20000);
   sky.onBeforeRender = () => { sky.position.copy (camera.position); sky.updateMatrixWorld (); };
 
   // Size the drawing buffer to w by h CSS pixels at a pixel ratio of dpr.
