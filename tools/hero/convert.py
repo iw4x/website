@@ -130,6 +130,44 @@ if args.visible:
                'smodel': {i for i in vis['smodel'] if keep(100000 + i)},
                'cams': np.array([v[0] for v in vis.get('views', [])], dtype=np.float64)}
 
+    # A surface that we --drop shouldn't take anything else with it, but a
+    # decal does. The pass draws with a depth test, and a decal sits at the
+    # same depth as the surface that it decorates and mostly wins,
+    # presumably because it is drawn after it. So the surface underneath
+    # counts few pixels, often too few for --min-pixels, and is left out
+    # without anybody noticing, as the decal covers the hole. Drop the
+    # decal and the hole shows: on Afghan, the wrecked plane then has no
+    # tail.
+    #
+    if args.drop:
+        # Return the surface's bounding box in inches: the vertices are
+        # still in IW4 units here (see to_three()).
+        #
+        def box(si):
+            t = surfs[si]['tris']
+            idx = iraw[t['baseIndex']:t['baseIndex'] + t['triCount'] * 3].astype(np.int64) + t['firstVertex']
+            p_ = V['pos'][idx]
+            return p_.min(0), p_.max(0)
+
+        dropped_by_pattern = [si for si in vis['surf'] if keep(si) and
+                              any(fnmatch.fnmatch(surfs[si]['material'], p_) for p_ in args.drop)]
+        # So put back every surface that lies within a dropped surface's
+        # box, with an inch to spare for rounding. A box is a crude test,
+        # and a large decal will keep some small things that nobody sees,
+        # but a few extra triangles cost far less than a hole.
+        #
+        if dropped_by_pattern:
+            boxes = np.array([np.concatenate(box(si)) for si in range(len(surfs))])
+            kept_under = 0
+            for d_ in dropped_by_pattern:
+                lo, hi = boxes[d_, :3] - 1, boxes[d_, 3:] + 1
+                inside = np.nonzero((boxes[:, :3] >= lo).all(1) & (boxes[:, 3:] <= hi).all(1))[0]
+                for si in inside.tolist():
+                    if si not in visible['surf']:
+                        visible['surf'].add(si)
+                        kept_under += 1
+            print(f'kept {kept_under} surfaces under dropped ones', file=sys.stderr)
+
 # Return the material from the dump or None if it isn't there. Static
 # models share materials a lot, so we cache them.
 #
