@@ -825,5 +825,5 @@ html{servers}@./: install = false
 # server-list/ at the site root. The directory is not called servers/,
 # since that is where the server browser page is.
 #
-./: css{site} $pages xml{sitemap} $static inter/ three/ hero/ \
+./: css{site} $pages xml{sitemap} $static inter/ three/ gsap/ hero/ \
     server-list/ file{robots.txt .htaccess}

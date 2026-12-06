@@ -21,18 +21,21 @@
   }
 
   # We have two scripts, the hero background on both pages and, on the
-  # server browser, server-list/main.js. Both are external modules so that
-  # the CSP can stay at script-src 'self', which also means that nothing
-  # else may script: no inline code, no handlers, and no javascript: URLs.
+  # server browser, server-list/main.js, with GSAP loaded ahead of them.
+  # All are external so that the CSP can stay at script-src 'self', which
+  # also means that nothing else may script: no inline code, no handlers,
+  # and no javascript: URLs.
   #
   : only-our-own-scripts
   :
   {
     sed -n -e 's%^ *(<script.*)$%\1%p' $project_src/www/index.html >>EOO
+    <script defer="" src="../gsap/gsap.min.js"></script>
     <script type="module" src="../hero/main.js"></script>
     EOO
 
     sed -n -e 's%^ *(<script.*)$%\1%p' $project_src/www/servers.html >>EOO
+    <script defer="" src="../../gsap/gsap.min.js"></script>
     <script type="module" src="../../hero/main.js"></script>
     <script type="module" src="../../server-list/main.js"></script>
     EOO
@@ -323,10 +326,12 @@
   :
   {
     sed -n -e 's%^ *(<script.*)$%\1%p' $site/index.html >>EOO
+    <script defer="" src="../gsap/gsap.min.js"></script>
     <script type="module" src="../hero/main.js"></script>
     EOO
 
     sed -n -e 's%^ *(<script.*)$%\1%p' $site/servers/index.html >>EOO
+    <script defer="" src="../../gsap/gsap.min.js"></script>
     <script type="module" src="../../hero/main.js"></script>
     <script type="module" src="../../server-list/main.js"></script>
     EOO
@@ -873,6 +878,7 @@
            www/inter/latin-ext.woff2 www/inter/LICENSE                  \
            www/three/buildfile www/three/three.module.min.js            \
            www/three/LICENSE                                            \
+           www/gsap/buildfile www/gsap/gsap.min.js                      \
            www/hero/buildfile www/hero/main.js www/hero/scene.js        \
            www/hero/shots.json                                          \
            www/hero/maps/mp_highrise/scene.json                         \

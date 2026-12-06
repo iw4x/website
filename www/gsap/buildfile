@@ -1,0 +1,21 @@
+# GSAP, as published on npm (gsap@3.15.1, dist/gsap.min.js). The hero
+# scene (see ../hero/) is the only user.
+#
+# We keep the file here as is, the same as three.js next door and for the
+# same reason: the site serves everything from its own origin.
+#
+# Note that this is the UMD build, which the pages load as a classic
+# script and which puts gsap on window (see ../hero/main.js). The ES
+# modules that the package also carries are not minified and come to more
+# than twice the size over the wire. And a module can't import the UMD
+# build either: it assigns to window.window, which module code, being
+# strict, refuses.
+#
+# Note also that GSAP is not under the GPL. Its terms are those of the
+# GreenSock standard license, which the header of the file names.
+#
+gsap = file{gsap.min.js}@./
+
+$gsap: install = data/www/gsap/
+
+./: $gsap

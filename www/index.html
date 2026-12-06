@@ -36,8 +36,10 @@
     <!--
       The hero background (see hero/main.js). It only decorates, so the page
       should read the same without it. Note that it must stay an external
-      module: the CSP doesn't allow inline script.
+      module: the CSP doesn't allow inline script. GSAP, which fades it in,
+      comes first, since the hero expects it on window (see gsap/buildfile).
     -->
+    <script defer="" src="../gsap/gsap.min.js"></script>
     <script type="module" src="../hero/main.js"></script>
   </head>
 
@@ -96,8 +98,8 @@
       <div class="flex flex-1 flex-col items-center">
         <section id="home" aria-labelledby="home-heading" class="theme-dark relative isolate flex min-h-svh w-full flex-col items-center justify-center overflow-hidden bg-background px-6 pt-24 pb-16 text-foreground">
           <!--
-            hero/main.js puts a canvas in here and sets data-ready once the
-            first frame is drawn, at which point we fade the whole thing in.
+            hero/main.js puts a canvas in here and fades the whole thing in
+            once the first frame is drawn.
             The layers on top of the canvas are there to keep the text
             readable: a darker pool behind the text, and a fade that darkens
             the top behind the header and becomes the hero background at the
@@ -106,7 +108,7 @@
           <div
             id="hero-scene"
             aria-hidden="true"
-            class="pointer-events-none absolute inset-0 -z-10 opacity-0 transition-opacity duration-1000 ease-out data-ready:opacity-100 motion-reduce:transition-none"
+            class="pointer-events-none absolute inset-0 -z-10 opacity-0"
           >
             <div class="absolute inset-0 bg-radial-[at_50%_42%] from-background/60 via-background/15 via-65% to-transparent"></div>
             <div class="absolute inset-0 bg-linear-to-b from-background/40 via-background/15 via-45% to-background"></div>

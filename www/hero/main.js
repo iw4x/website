@@ -14,7 +14,12 @@
 // three.js, once we know we are going to draw. Keeping it in a module of
 // its own is what makes that possible.
 //
+// The fades are GSAP's, which the page loads as a classic script ahead of
+// us (see gsap/buildfile). Deferred scripts and modules run in the order
+// they appear in the page, so by the time we run, gsap is on window.
+//
 
+const { gsap } = window;
 const container = document.getElementById ('hero-scene');
 
 // Return true if we can get a WebGL 2 context.
@@ -195,14 +200,24 @@ async function start () {
     e.preventDefault ();
     running = false;
     cancelAnimationFrame (raf);
-    delete container.dataset.ready;
+    gsap.to (container, { autoAlpha: 0, duration: reduce.matches ? 0 : 0.6, overwrite: true });
   });
 
-  // Draw the first frame before we mark the container ready, so that the
-  // fade in starts from a picture.
+  // Draw the first frame before we show the container, so that the fade
+  // in starts from a picture. With motion, the scene also comes in out of
+  // a slight zoom, which settles it into place rather than having it just
+  // appear. Note that we leave GSAP to move it with a 3D transform, which
+  // puts it on a layer of its own for the duration. Redrawing the scene
+  // and its scrims every frame would cost far more.
   //
   resize ();
   frame (performance.now ());
   update ();
-  container.dataset.ready = '';
+
+  if (reduce.matches)
+    gsap.set (container, { autoAlpha: 1 });
+  else
+    gsap.fromTo (container,
+                 { autoAlpha: 0, scale: 1.06 },
+                 { autoAlpha: 1, scale: 1, duration: 2.2, ease: 'power2.out', overwrite: true });
 }
