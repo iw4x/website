@@ -110,10 +110,18 @@ let servers = null;
 // master server is down (the page says how old it is), and we give the
 // master server a few seconds before asking again after a failure.
 //
+// Note also the revalidate window. Without it, the first reader past ttl
+// waits for the master server, and on a quiet site that is most readers.
+// With it, they get the list that we have at once while we fetch a new
+// one for whoever comes next. Five minutes is the same as stale_if_error
+// and otherwise somewhat arbitrary: past that, a list feels too old to
+// show before we ask again.
+//
 function init ()
 {
   servers = new cache (load, {
     ttl: nconf.get ('servers:ttl'),
+    revalidate: 5 * 60 * 1000,
     stale_if_error: 5 * 60 * 1000,
     retry: 5 * 1000,
     failed: (e) => winston.warn (
