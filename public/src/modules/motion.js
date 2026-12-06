@@ -117,6 +117,13 @@ export function add (f)
 // scroll brought the link into view and its reveal hid it until its turn
 // in the stagger. Faded out, it is just as invisible but keeps the focus.
 //
+// Note also that only the transform path takes text. With force3D, GSAP
+// writes a transform even into a tween that moves nothing by one, and the
+// top path doesn't clear transforms, so the element would keep a stray
+// translate(0px). Any transform makes the element a stacking context,
+// which then traps whatever is layered inside it: the filter form's
+// dropdown ended up under the server table that comes after the form.
+//
 function rise (es, distance, {stagger, ...vars})
 {
   es.forEach ((e, i) =>
@@ -126,12 +133,11 @@ function rise (es, distance, {stagger, ...vars})
     gsap.fromTo (e,
                  top ? {opacity: 0, position: 'relative', top: distance}
                      : {opacity: 0, y: distance},
-                 {...text,
-                  ...vars,
+                 {...vars,
                   opacity: 1,
                   delay: i * stagger,
                   ...(top ? {top: 0, clearProps: 'position,top'}
-                          : {y: 0, clearProps: 'transform'})});
+                          : {...text, y: 0, clearProps: 'transform'})});
   });
 }
 
