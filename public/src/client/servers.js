@@ -11,8 +11,13 @@
 // refresh renders, and then only the rows (the servers block of the
 // template), with the new data.
 //
-// The work is small either way (a few hundred rows), but we still do it at
-// most once a frame, since the search field asks for it with every key.
+// The work is small in any case (a few hundred rows), but we still do it
+// at most once a frame, since the search field asks for it with every key.
+//
+// The page can also come without the list, as pending, which is how
+// ajaxify asks for it so as not to wait on the master server (see
+// controllers/servers.js). We then fetch the list straight away, the same
+// as the refresh button does, while an arc turns in its place.
 //
 
 import {gsap, add, refresh} from '../modules/motion';
@@ -64,6 +69,7 @@ class server_list
   #region;
   #empty;
   #error;
+  #loading;
   #summary;
   #updated;
   #announce;
@@ -94,6 +100,7 @@ class server_list
     this.#region = f ('region');
     this.#empty = f ('empty');
     this.#error = f ('error');
+    this.#loading = f ('loading');
     this.#summary = f ('summary');
     this.#updated = f ('updated');
     this.#announce = f ('announce');
@@ -114,6 +121,9 @@ class server_list
 
     this.#dropdowns = [...this.#form.querySelectorAll ('select')]
       .map ((e) => new dropdown (e, signal));
+
+    if (data.pending)
+      this.#reload (text ('servers:text.loading'));
   }
 
   // Take the servers in the data as the list, lining them up with the
@@ -294,16 +304,17 @@ class server_list
       this.#announce.textContent === s ? s + ' ' : s;
   }
 
-  // Fetch the list again and render its rows.
+  // Fetch the list and render its rows, announcing the message meanwhile:
+  // that we are loading the list the first time, and refreshing it after.
   //
-  async #reload ()
+  async #reload (message = text ('servers:text.refreshing'))
   {
     if (this.#refreshing)
       return;
 
     this.#refreshing = true;
     this.#refresh.setAttribute ('aria-disabled', 'true');
-    this.#say (text ('servers:text.refreshing'));
+    this.#say (message);
 
     try
     {
@@ -326,6 +337,7 @@ class server_list
         return;
 
       this.#rows.innerHTML = html;
+      this.#loading.hidden = true;
       this.#take (d);
       this.#update_modes (d.modes);
       this.#error.hidden = true;
@@ -347,6 +359,8 @@ class server_list
 
       console.warn ('servers:', e);
 
+      this.#loading.hidden = true;
+
       // Keep showing the list we have, if any, since a list from a minute
       // ago is more use than none.
       //
@@ -355,6 +369,12 @@ class server_list
         this.#region.hidden = true;
         this.#empty.hidden = true;
         this.#error.hidden = false;
+
+        // A page that came pending has an empty summary (see servers.tpl),
+        // which would otherwise stay that way.
+        //
+        this.#summary.firstChild.nodeValue =
+          text ('servers:text.failed') + ' ';
       }
 
       this.#say (text ('servers:text.failed'));

@@ -212,6 +212,38 @@
   }
 }
 
+// The arc that turns while the list loads (see servers.tpl). A bare
+// quarter ring seems to wobble as it turns, so we draw it in the accent
+// over a faint full ring, which gives the eye a track to follow. It is a
+// CSS animation for the same reason as the refresh icon.
+//
+// Note that a reader who asks for less motion still sees it turn, only
+// slower. Nothing else tells them that the list is on its way, and a
+// still arc would look like a page that hung. WCAG lets essential
+// animation stay (2.3.3), and we think this one is, though one could
+// argue.
+//
+.servers-loading
+{
+  display: flex;
+  justify-content: center;
+}
+
+.spinner
+{
+  width: 2.5rem;
+  height: 2.5rem;
+  border: 3px solid var(--rule);
+  border-top-color: var(--accent-edge);
+  border-radius: 50%;
+  animation: spin 700ms linear infinite;
+
+  @media (prefers-reduced-motion: reduce)
+  {
+    animation-duration: 2s;
+  }
+}
+
 .servers-region
 {
   margin-top: 0.5rem;

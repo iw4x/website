@@ -47,5 +47,6 @@
 	"mode.gtnw": "Global Thermonuclear War",
 	"mode.vip": "VIP",
 	"text.refreshing": "Refreshing the server list…",
+	"text.loading": "Loading the server list…",
 	"filters.noscript": "Filtering and sorting need JavaScript, which your browser did not run. The list itself is complete."
 }

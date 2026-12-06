@@ -57,7 +57,7 @@
   in the search field. The announcer further down says what changed, once
   the reader has stopped typing.
 -->
-<p class="servers-summary" id="servers-summary">{{tx("servers:text.summary", shown, total, players)}} <time id="servers-updated" datetime="{updated}"></time></p>
+<p class="servers-summary" id="servers-summary">{{{ if !pending }}}{{tx("servers:text.summary", shown, total, players)}}{{{ end }}} <time id="servers-updated" datetime="{updated}"></time></p>
 <button class="btn btn-outline btn-sm" id="servers-refresh" type="button" disabled><!-- IMPORT partials/icons/refresh.tpl --><span>{{tx("servers:refresh")}}</span></button>
 </div>
 
@@ -98,6 +98,13 @@
 <button class="btn btn-outline btn-sm" id="servers-reset" type="button">{{tx("servers:reset")}}</button>
 </div>
 
+<!--
+  While the list loads, an arc turns in its place (see _servers.scss). A
+  screen reader skips it and reads the words next to it.
+--><div class="notice notice-center servers-loading" id="servers-loading"{{{ if !pending }}} hidden{{{ end }}}>
+<span class="spinner" aria-hidden="true"></span>
+<p class="visually-hidden">{{tx("servers:text.loading")}}</p>
+</div>
 <div class="notice notice-center" id="servers-error"{{{ if !failed }}} hidden{{{ end }}}>
 <p>{{tx("servers:error")}}</p>
 <button class="btn btn-outline btn-sm" id="servers-retry" type="button">{{tx("servers:retry")}}</button>

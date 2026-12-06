@@ -40,17 +40,28 @@ function rows (ss)
         : ''}));
 }
 
+// With ?list=later, answer straight away with the page minus the list,
+// which the page then fetches by itself (see client/servers.js). ajaxify
+// asks this way so that a move to the list doesn't wait on the master
+// server. Note that the empty list then means nothing, so we mark the
+// page as pending, and it shows a turning arc. The notices for an empty
+// list and for a failed one both stay hidden.
+//
 async function get (req, res)
 {
+  const pending = req.query.list === 'later';
   let list = null;
 
-  try
+  if (!pending)
   {
-    list = await servers.get ();
-  }
-  catch (e)
-  {
-    winston.debug ('no server list to show: ' + what (e));
+    try
+    {
+      list = await servers.get ();
+    }
+    catch (e)
+    {
+      winston.debug ('no server list to show: ' + what (e));
+    }
   }
 
   const rs = list !== null ? rows (list.servers) : [];
@@ -72,7 +83,8 @@ async function get (req, res)
   res.render ('servers', {
     title: 'servers:title',
     description: 'servers:description',
-    failed: list === null,
+    pending,
+    failed: !pending && list === null,
     updated: list?.updated ?? '',
     servers: rs,
     modes: [...official, ...custom],

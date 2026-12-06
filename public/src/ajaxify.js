@@ -59,11 +59,36 @@ function link (ev)
   return ev.target instanceof Element ? ev.target.closest ('a[href]') : null;
 }
 
-// A prefetched page's data is used for this long, after which a click
-// fetches it again. It is the server list that sets the bound: its data
-// changes every few seconds.
+// How long prefetched data stays good for a click. The server list sets
+// the bound: its data changes every few seconds, so a copy that a hover
+// fetched is good for five.
+//
+// The server list that cold_load() fetches unasked gets longer, since the
+// reader may not click for a while, if ever. If they do, a list half a
+// minute old is probably fine, as the page says when it was fetched and
+// has a refresh button. Thirty seconds is a guess, for now.
 //
 const prefetch_ttl = 5000;
+const warm_ttl = 30000;
+
+// If the page at the path can be shown before its data has all arrived,
+// then return the path to fetch for it. Otherwise return null.
+//
+// Currently that is only the server list, whose data comes from the
+// master server and so can take a good while. Its page knows to fetch the
+// list by itself when it comes without one (see controllers/servers.js
+// and client/servers.js).
+//
+// @@ Telling the page by its path is somewhat hacky, and preload_page()
+//    does the same. If another page ever needs this, then its route should
+//    say so.
+//
+function deferred (path)
+{
+  return path.split ('?')[0] === '/servers'
+    ? path + (path.includes ('?') ? '&' : '?') + 'list=later'
+    : null;
+}
 
 export let data = {};
 
@@ -130,47 +155,63 @@ async function fetch_data (path, signal)
   return d;
 }
 
-// Return a promise for the data of the page at the path, the prefetched
-// copy if there is a fresh one.
+// Return a promise for the page's data: the prefetched copy if there is a
+// fresh one, and a new fetch otherwise.
+//
+// Note that for a page that can come without its data (see deferred()) we
+// only take a prefetched copy that has already arrived, since to wait on
+// one in flight would bring back the very wait that deferred() is there
+// to avoid. The prefetch is not wasted, though: the server keeps the list
+// that it fetched, so when the page asks, the answer comes back quickly.
 //
 function load_data (path, signal)
 {
   const p = prefetched.get (path);
+  const later = deferred (path);
 
-  if (p !== undefined && performance.now () - p.time < prefetch_ttl)
+  if (p !== undefined && performance.now () - p.time < p.ttl &&
+      (p.ready || later === null))
   {
     prefetched.delete (path);
     return p.data;
   }
 
-  return fetch_data (path, signal);
+  return fetch_data (later ?? path, signal);
 }
 
-// Start loading the page at the path: its data, its template, and its
-// module, unless we already have.
+// Start loading the page's template and module.
 //
-// We don't know the template of a page before its data arrives, but every
-// page's path says which it is (/servers is servers, and the rest is home
-// or a 404), so we guess from the path to start the template in parallel
-// with the data.
-// A wrong guess costs a chunk loaded for nothing and nothing else.
+// Only the data names the template, and it may take a while, but the path
+// gives it away: /servers is the server list, and anything else is the
+// home page, unless it is a 404, in which case we guessed wrong. A wrong
+// guess costs one small chunk and nothing else, which seems a fair price.
 //
-function prefetch (path)
+function preload_page (path)
 {
-  const p = prefetched.get (path);
-
-  if (p !== undefined && performance.now () - p.time < prefetch_ttl)
-    return;
-
-  const d = fetch_data (path);
-  d.catch (() => prefetched.delete (path));
-
-  prefetched.set (path, {data: d, time: performance.now ()});
-
   const name = path.split ('?')[0] === '/servers' ? 'servers' : 'home';
 
   templates.preload (name).catch (() => {});
   load_module (name).catch (() => {});
+}
+
+// Start loading the page at the path along with its template and module,
+// unless a fresh copy is already on its way. Use the data for ttl
+// milliseconds.
+//
+function prefetch (path, ttl = prefetch_ttl)
+{
+  const p = prefetched.get (path);
+
+  if (p !== undefined && performance.now () - p.time < p.ttl)
+    return;
+
+  const e = {data: fetch_data (path), time: performance.now (), ttl,
+             ready: false};
+
+  e.data.then (() => e.ready = true, () => prefetched.delete (path));
+
+  prefetched.set (path, e);
+  preload_page (path);
 }
 
 // Update the head to the page's data: the title, the description, and the
@@ -304,6 +345,11 @@ export async function go (to, {pop = false, scroll = null} = {})
   {
     const p = load_data (path, signal);
 
+    // A click that came without a hover first (a tap, the keyboard) has
+    // nothing prefetched, so start on the template while the data loads.
+    //
+    preload_page (path);
+
     // Load the template and the module along with the data, and fade the
     // page out meanwhile, so that by the time all are here there is
     // nothing left to wait for.
@@ -436,6 +482,29 @@ export function cold_load ()
   {
     if (typeof ev.state?.url === 'string')
       go (ev.state.url, {pop: true, scroll: ev.state.scroll ?? null});
+  });
+
+  // Once the browser is idle, load what every page needs to render, so
+  // that a click never waits on it. There are only two pages and their
+  // chunks are small. Note that Safari has no requestIdleCallback(), in
+  // which case we settle for the next task.
+  //
+  const idle = window.requestIdleCallback ?? ((f) => setTimeout (f, 0));
+
+  idle (() =>
+  {
+    for (const name of Object.keys (modules))
+    {
+      templates.preload (name).catch (() => {});
+      load_module (name).catch (() => {});
+    }
+
+    // Fetch the server list too. It is probably where most readers go next
+    // (we have no numbers, but it is the one other page), and its data is
+    // the slow kind (see deferred()).
+    //
+    if (url !== '/servers')
+      prefetch ('/servers', warm_ttl);
   });
 
   hooks.fire ('action:ajaxify.contentLoaded', {url, data});
