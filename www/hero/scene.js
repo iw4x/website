@@ -384,9 +384,6 @@ export async function createScene (canvas, options = {}) {
       mat.blending = THREE.CustomBlending;
       mat.blendSrc = THREE.ZeroFactor;
       mat.blendDst = THREE.SrcColorFactor;
-      mat.polygonOffset = true;
-      mat.polygonOffsetFactor = -1;
-      mat.polygonOffsetUnits = -4;
     } else if (kind === 'add') {
       mat.transparent = true;
       mat.depthWrite = false;
@@ -395,11 +392,18 @@ export async function createScene (canvas, options = {}) {
       mat.blendDst = THREE.OneFactor;
     }
 
-    // The blend layers in the world are decals as well. Pull them towards
-    // the camera a little, the same as the multiply ones above, so that
-    // they don't fight with the surface underneath.
+    // Pull a decal a little towards the camera. A decal is a copy of part
+    // of the surface that it decorates, so the two come out at the same
+    // depth, and whichever wins the depth test is then down to rounding,
+    // which changes as the camera moves. That shows as the decal flickering
+    // on and off. Note that the offset only moves the depth, so the decal
+    // still lands on the same pixels.
     //
-    if (kind === 'blend') {
+    // The amount seems to be enough, and we haven't seen a decal come
+    // through a wall in front of it, which is what a larger one would
+    // risk.
+    //
+    if (kind === 'multiply' || kind === 'blend' || kind === 'add') {
       mat.polygonOffset = true;
       mat.polygonOffsetFactor = -1;
       mat.polygonOffsetUnits = -4;
