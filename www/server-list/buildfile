@@ -1,4 +1,5 @@
-# Install the server browser's script along with the map thumbnails it
+# Install the server browser's scripts, the page's own and the dropdown
+# it draws in place of the selects, along with the map thumbnails it
 # shows on hover.
 #
 # tools/server-list/previews.py makes the thumbnails from the game's map
@@ -8,6 +9,7 @@
 #
 install.subdirs = true
 
-./: file{main.js}@./ file{maps/index.json} file{maps/*.webp}
+./: file{main.js}@./ file{dropdown.js}@./ file{maps/index.json} \
+    file{maps/*.webp}
 
 file{*}: install = data/www/server-list/

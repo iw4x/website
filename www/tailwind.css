@@ -248,3 +248,62 @@
     }
   }
 }
+
+/*
+ * The dropdown that replaces a select on the server browser (see
+ * server-list/dropdown.js). Tailwind only looks for classes in the pages,
+ * so what the script creates is styled here. The button takes the
+ * select's classes, so this only adds what a button needs on top.
+ */
+@layer components {
+  .dropdown {
+    position: relative;
+  }
+
+  .dropdown-button {
+    display: flex;
+    align-items: center;
+    text-align: start;
+    cursor: pointer;
+    transition: border-color 150ms ease-out;
+
+    &:hover,
+    &[aria-expanded="true"] {
+      border-color: var(--color-foreground);
+    }
+  }
+
+  .dropdown-label {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .dropdown-list {
+    position: absolute;
+    inset: calc(100% + 0.25rem) 0 auto;
+    z-index: 30;
+    max-height: 18rem;
+    padding-block: 0.25rem;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    border: 1px solid var(--color-border);
+    background-color: var(--color-background);
+  }
+
+  .dropdown-option {
+    max-inline-size: none;
+    padding: 0.5rem 0.75rem;
+    color: var(--color-foreground);
+    cursor: pointer;
+
+    &.active {
+      background-color: var(--color-surface);
+    }
+
+    &[aria-selected="true"] {
+      font-weight: 600;
+      color: var(--color-accent-text);
+    }
+  }
+}

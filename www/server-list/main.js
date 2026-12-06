@@ -40,6 +40,8 @@
 // takes UDP. So there is no ping column. The game's own browser has one.
 //
 
+import {dropdown} from './dropdown.js';
+
 // Note that we hide and show the table's scrolling region rather than the
 // table itself. Otherwise an empty region would still take focus.
 //
@@ -498,6 +500,7 @@ function modes ()
     mode.append (new Option (m, m));
 
   mode.value = all.includes (was) ? was : '';
+  dropdowns.forEach (d => d.sync ());
 }
 
 // Ask the master server for the list.
@@ -574,6 +577,12 @@ async function load ()
 
 // Wire it all up.
 //
+// The page draws the selects itself (see dropdown.js). A reader without
+// the script has the selects, which is why the page has them. Code that
+// sets a select's value directly calls sync() on its dropdown after.
+//
+const dropdowns = [mode, show].map (e => new dropdown (e));
+
 for (const th of table.querySelectorAll ('th[data-sort]'))
 {
   th.querySelector ('button').addEventListener ('click', () =>
@@ -606,6 +615,7 @@ document.getElementById ('servers-reset').addEventListener ('click', () =>
   search.value = '';
   mode.value = '';
   show.value = 'all';
+  dropdowns.forEach (d => d.sync ());
   announce (render ());
   region.focus ();
 });

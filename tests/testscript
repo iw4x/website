@@ -879,6 +879,7 @@
            www/three/buildfile www/three/three.module.min.js            \
            www/three/LICENSE                                            \
            www/gsap/buildfile www/gsap/gsap.min.js                      \
+           www/server-list/dropdown.js                                  \
            www/hero/buildfile www/hero/main.js www/hero/scene.js        \
            www/hero/shots.json                                          \
            www/hero/maps/mp_highrise/scene.json                         \
