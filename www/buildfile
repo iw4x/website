@@ -10,11 +10,6 @@
 # the published site. If we ever find ourselves relying on a generated
 # file left in www/, then we have broken that property.
 
-# The pages below read the release archive text that po/buildfile
-# translates, so that directory has to be loaded before this one.
-#
-include ../po/
-
 # tailwind.build has already selected the Tailwind artifact for this
 # host. At this point we know its URL and checksum, and possibly have a
 # configured local copy. What remains is to turn that selection into an
@@ -163,7 +158,12 @@ tailwind_in = css{tailwind}
 # tailwind.css and the testscript compares its @source entries with this
 # list, so forgetting one side should be caught fairly quickly.
 #
-tailwind_scan = html{index servers 404} file{release-row.html}
+# Note that the pages are named with @./, which names the authored ones
+# in the source directory. The generated homepage in the output
+# directory is html{index} as well, and it is not what Tailwind scans.
+#
+tailwind_scan = html{index}@./ html{servers}@./ html{404}@./ \
+                file{release-row.html}
 
 css{site}: $tailwind_in $tailwind_cli $tailwind_scan
 {
@@ -364,103 +364,52 @@ alias{update-releases}: $releases_feed
   mv "$t" $path($<[0])
 }}
 
-# And now the pages.
+# And now the pages: the homepage, index.html, and the server browser,
+# servers.html. The homepage is published at the site root as index.html,
+# which gives it the / URL, and the server browser one directory deeper,
+# as servers/index.html, which gives it the slashless /servers URL in the
+# same way.
 #
-# We used to have one rule for English and another for the translated
-# pages. That worked reasonably well when the translated rule had one
-# extra job, namely running msgfmt. With the release archive there is
-# now quite a bit of work after that point which is exactly the same for
-# every language.
+# Both go through the same rule. The server browser has no release
+# archive, which makes it the simpler case: the marker that the rows
+# replace is not in it, so the rows are never written. It does get the
+# release feed and the row as prerequisites all the same, so that the
+# positions below hold for both pages. This means it is regenerated when
+# the feed changes, which costs us a page that comes out the same.
 #
-# We could perhaps still keep the two rules and duplicate that part, but
-# then every change to how a release row is written would have to be
-# made in both places. So let's keep one rule and make English the
-# simple case where there is no msgfmt step.
+# Note that the published homepage has the same name as the authored
+# one, index.html, one in the output directory and the other in the
+# source directory. So we always refer to the authored documents with
+# @./, which names the one in the source directory.
 #
-# The server browser, servers.html, is the second page that we translate,
-# and it goes through the same rule. It has no release archive, which
-# makes it the simpler case: the marker that the rows replace is not in
-# it, so the rows are never written. It does get the release feed and the
-# row as prerequisites all the same, so that the positions below hold for
-# both pages. This means it is regenerated when the feed changes, which
-# costs us a page that comes out the same.
-#
-# The server browser is published one directory deeper, as
-# <lang>/servers/index.html, which gives it the slashless /<lang>/servers
-# URL in the same way that /<lang> is served from <lang>/index.html.
-#
-# Note that the recipe below refers to its prerequisites by position.
-# Keep the order here in sync with those uses:
+# Note also that the recipe below refers to its prerequisites by
+# position. Keep the order here in sync with those uses:
 #
 # [0]  authored index.html or servers.html
 # [1]  acquired release feed
 # [2]  release-row.html
-# [3]  archive strings in the page language
-#
-# And, for translated pages:
-#
-# [4]  PO catalogue
-# [5]  ITS rules
-# [6]  ITS locating rules
 #
 pages =
 
-# Every page that we publish is one of the documents in one of the
-# languages. Spell that as <lang>:<document> pairs, so that a single loop
-# can go over all of them.
-#
-page_docs =
-
-for l: en $linguas
-  page_docs += "$l:index" "$l:servers"
-
-for ld: $page_docs
+for d: index servers
 {
-  l = $regex.replace("$ld", '^(.+):.+$', '\1')
-  d = $regex.replace("$ld", '^.+:(.+)$', '\1')
-
   if ($d == 'index')
   {
-    p = html{$l/index}
-    i = data/www/$l/
+    p = html{index}
+    i = data/www/
   }
   else
   {
-    p = html{$l/$d/index}
-    i = data/www/$l/$d/
+    p = html{$d/index}
+    i = data/www/$d/
   }
 
   pages += $p
 
-  prereqs = html{$d} $releases_feed file{release-row\.html}
-
-  if ($l == 'en')
-  {
-    # English is our source language. po/strings.html already contains
-    # the strings in the form needed by the English page, so use it
-    # directly.
-    #
-    prereqs += $strings
-  }
-  else
-  {
-    # Give each translated page exactly the catalogue msgfmt will read
-    # for that page.
-    #
-    # Depending on every PO file here would work mechanically, but it
-    # would make an edit to fr.po invalidate de/index.html and every
-    # other language. There is no dependency between those pages, so
-    # expressing one would just create needless rebuilds.
-    #
-    prereqs += ../po/html{$l/strings} po{$src_root/po/$l} $its $loc
-  }
-
-  $p: $prereqs
+  $p: html{$d}@./ $releases_feed file{release-row\.html}
   {
     install = $i
-    lang = $l
   }
-
   {{
     # First parse the release feed. json.load() is impure as far as
     # build2 is concerned, so it has to happen in the depdb preamble
@@ -470,29 +419,16 @@ for ld: $page_docs
     releases = $json.load($path($<[1]))
 
     # Now record the inputs that can change the result without changing
-    # any of the file prerequisites. In particular, the msgfmt
-    # executable may remain at the same path after an upgrade, so the
-    # path alone does not describe the msgfmt we used to produce this
-    # page. Its version does.
-    #
-    # The configured origin and release archive settings are similar in
-    # this respect. They become text in the generated page, though there
+    # any of the file prerequisites. The configured origin and release
+    # archive settings become text in the generated page, though there
     # is no file prerequisite whose timestamp can stand for them. So
     # keep these values in depdb and let a change to any one of them
     # rerun the recipe.
     #
-    depdb string "$msgfmt_version"
     depdb string "$url"
-    depdb string "$lang"
     depdb string "$releases_count"
     depdb string "$releases_asset"
     depdb string "$servers_url"
-
-    # msgfmt finds the ITS data directory through GETTEXTDATADIR. There
-    # is nothing in its command line from which build2 could rediscover
-    # that value, so record the environment variable.
-    #
-    depdb env GETTEXTDATADIR
 
     diag gen $>
 
@@ -514,155 +450,38 @@ for ld: $page_docs
     o = $path($>)
 
     # Build the page through an intermediate file. At this point $t will
-    # become the complete page in the requested language with the
-    # release marker intact. Near the end of the recipe we copy it to $>
-    # and replace that marker with the generated rows.
+    # become the complete page with the release marker intact. Near the
+    # end of the recipe we copy it to $> and replace that marker with the
+    # generated rows.
     #
-    # It is tempting to write the translated page directly to $> and
-    # then modify it in place. Keeping $> for the final form gives us a
-    # nicer invariant: once something is written there, it is already in
-    # the form expected by the target. A failed release expansion cannot
-    # leave a partially processed page at the target path.
+    # It is tempting to write the page directly to $> and then modify it
+    # in place. Keeping $> for the final form gives us a nicer invariant:
+    # once something is written there, it is already in the form
+    # expected by the target. A failed release expansion cannot leave a
+    # partially processed page at the target path.
     #
     t = "$path($>).t"
 
-    if ($lang == 'en')
-    {
-      # Keep the production origin in the authored document. This makes
-      # the source page useful on its own and, perhaps more importantly
-      # here, gives the build one stable string from which configured
-      # deployments can be produced.
-      #
-      # English needs no msgfmt pass, so replacing that origin is all
-      # that is needed before release expansion.
-      #
-      sed -e "s|https://iw4x\\.io|$url|g" $path($<[0]) >"$t"
-    }
-    else
-    {
-      # Ask msgfmt to replace source text in the template with
-      # translated text. The --replace-text detail is easy to overlook:
-      # XML mode without it retains the source text and places the
-      # translation beside it. That is useful for some XML workflows,
-      # though it is not the document structure that this site
-      # publishes.
-      #
-      x = "$path($>).x"
-
-      env "GETTEXTDATADIR=$gettextdatadir" -- \
-        $msgfmt --xml -L iw4x --replace-text "--template=$path($<[0])" \
-                --locale=$lang --output-file="$x" $path($<[4])
-
-      # We now have the translated document. msgfmt's XML serializer
-      # gets us quite close to the HTML source, with a few serialization
-      # details that need to be put back into the form used by the site.
-      #
-      # Start with the prologue. msgfmt writes an XML declaration and
-      # retains the doctype from the template. For text/html we want a
-      # single doctype at the beginning of the document. Blank the
-      # retained doctype first and then turn the XML declaration into
-      # the doctype we keep.
-      #
-      # Note that this order matters. If we introduced the new doctype
-      # first, the expression which removes the old one could see the
-      # newly-created line as well. Leaving the removed line empty costs
-      # us nothing and saves another pass whose sole job would be
-      # deleting it.
-      #
-      # Note also that msgfmt puts xml:lang on translated elements. This
-      # page has one language for the entire document, so put that
-      # language on the root html element and remove the repeated
-      # attributes from its descendants.
-      #
-      # Then there are empty elements. msgfmt writes them self-closed,
-      # which is fine for the void ones such as meta and link. For the
-      # others it is not: an HTML parser treats <span/> as a start tag,
-      # so whatever follows ends up inside it. With <script/> it is much
-      # worse since the rest of the document becomes script text. So
-      # write the end tags back for the elements we leave empty. On the
-      # homepage these are the hero script and scene layers and the
-      # footer flag. The server browser adds the paragraphs, the table
-      # body, and the table cells that its script fills in.
-      #
-      # Finally, adjust the canonical URL, the links between our pages,
-      # and the site origin. The authored pages always name /en and the
-      # production origin, which gives us stable text to match here.
-      # Rewrite /en for the language being generated first, then
-      # substitute the configured origin. Note that the hreflang
-      # alternates keep naming every language, /en included, as they
-      # should.
-      #
-      sed -e 's|^<!DOCTYPE html>$||'                                                                                                                             \
-          -e 's|^<[?]xml[^>]*[?]>$|<!DOCTYPE html>|'                                                                                                             \
-          -e 's| xml\:lang="[a-z]*"||g'                                                                                                                          \
-          -e 's%<(script|div|span|p|tbody|td)( [^>]*)/>%<\1\2></\1>%g'                                                                                          \
-          -e "s|<html xmlns=\"http\://www\.w3.org/1999/xhtml\" lang=\"en\">|<html xmlns=\"http\://www\.w3.org/1999/xhtml\" lang=\"$lang\" xml\:lang=\"$lang\">|" \
-          -e 's%(rel="canonical" href="[^"]*)/en(/|")%\1/'"$lang"'\2%'                                                                                          \
-          -e 's%href="/en([^a-z])%href="/'"$lang"'\1%g'                                                                                                          \
-          -e "s|https\\\\://iw4x\\\\.io|$url|g"                                                                                                                  \
-          "$x" >"$t"
-
-      # Nothing below needs the serializer output. msgfmt created $x
-      # directly through --output-file, so it is our scratch file to
-      # dispose of once the normalization pass has consumed it.
-      #
-      rm -f "$x"
-    }
-
-    # Next get the small pieces of translated prose that are inserted
-    # into each generated release row.
+    # Keep the production origin in the authored document. This makes the
+    # source page useful on its own and, perhaps more importantly here,
+    # gives the build one stable string from which configured deployments
+    # can be produced.
     #
-    # po/strings.html is the authored English document. po/buildfile
-    # produces the corresponding translated document for every other
-    # language. From the point of view of this recipe prerequisite [3]
-    # is simply the XHTML string document for the language we are
-    # generating.
-    #
-    # The element ids are the interface between that document and this
-    # recipe. Keeping that interface explicit is useful here:
-    # translators work with normal document text and the archive
-    # generator only needs to know which pieces it is looking for.
-    #
-    s = $path($<[3])
+    sed -e "s|https://iw4x\\.io|$url|g" $path($<[0]) >"$t"
 
-    sed -n -e 's%^ *<p id="release-date"[^>]*>(.+)</p>$%\1%p' "$s" | \
-      set date_pattern
-
-    sed -n -e 's%^ *<p id="release-changelog"[^>]*>(.+)</p>$%\1%p' "$s" | \
-      set notes_label
-
-    sed -n -e 's%^ *<p id="release-download"[^>]*>(.+)</p>$%\1%p' "$s" | \
-      set download_label
-
-    # Treat a missing string as a mismatch in that interface. An empty
-    # match would otherwise turn into an empty label on every generated
-    # row, which makes a typo in an id look like valid output.
+    # The month names of the release dates, by the two-digit month number
+    # that the feed gives us.
     #
-    # Bail out here where we still know what was being extracted and can
-    # point at the two files that have to agree.
-    #
-    if ("$date_pattern" == '' || "$notes_label" == '' || "$download_label" == '')
-      exit "$s does not have the strings the release archive needs; \
-po/strings.html and www/buildfile have to agree on the ids"
+    months = '01 January' '02 February' '03 March' '04 April' '05 May' \
+             '06 June' '07 July' '08 August' '09 September' '10 October' \
+             '11 November' '12 December'
 
-    # Note that these three values are already markup text. The authored
-    # XHTML carries escaped text at its source and msgfmt escapes
-    # translated text as part of XML serialization. Escaping the strings
-    # a second time here would turn, say, an existing '&amp;' into
-    # '&amp;amp;'.
-    #
-    # Values read from the JSON feed have not gone through an HTML
-    # serializer. Those are plain strings, so we will escape them later
-    # once we know whether a value is being placed in element text or
-    # inside a quoted attribute.
-    #
-    # Read the row template once now. The markup itself is independent
-    # of the page language. The generated release values and the strings
-    # extracted above are the parts that vary for each row.
+    # Read the row template once now. The generated release values are
+    # the parts that vary for each row.
     #
     cat $path($<[2]) | set -n row
 
-    # We can now copy the translated page to its final target and expand
+    # We can now copy the page to its final target and expand
     # the archive marker when we encounter it.
     #
     # A line-at-a-time copy is perhaps a little pedestrian, though it
@@ -764,12 +583,7 @@ published_at or html_url"
             # The archive displays the publication day and leaves the
             # time out. GitHub gives us an ISO timestamp, so first
             # reduce it to the calendar date and then split that into
-            # the three fields used by the translated date pattern.
-            #
-            # Note that the ordering is intentionally absent from this
-            # code. strings.html decides where year, month, and day
-            # appear for each language. The recipe only supplies those
-            # fields.
+            # its three fields.
             #
             if (!$regex.match("$published", '^\d{4}-\d{2}-\d{2}T.*$'))
               exit "release $tag has an unexpected published_at value \
@@ -781,46 +595,23 @@ in $path($<[1]): $published"
             month = $regex.replace("$date", '^\d{4}-(\d{2})-\d{2}$', '\1')
             day = $regex.replace("$date", '^\d{4}-\d{2}-(\d{2})$', '\1')
 
-            # Month names are stored in strings.html under ids
-            # containing the two-digit month number. Build the sed
-            # expression from a fixed literal and then put the month
-            # into its one placeholder.
+            # Look the month's name up by its number.
             #
-            # We could perhaps interpolate $month directly into a
-            # double-quoted sed expression. That makes the end anchor
-            # and backreference cross another level of build2 quoting,
-            # and a quoting mistake there tends to present itself as an
-            # empty match. Keeping the expression literal up to this
-            # point makes it much easier to see which syntax belongs to
-            # sed and which part is the value we are inserting.
-            #
-            month_expr = $string.replace(\
-              's%^ *<p id="release-month-@month@"[^>]*>(.+)</p>$%\1%p', \
-              '@month@', "$month")
+            month_name = ''
 
-            sed -n -e "$month_expr" "$s" | set month_name
-
-            if ("$month_name" == '')
-              exit "$s has no name for month $month"
+            for m: $months
+            {
+              if $regex.match("$m", "$month .+")
+                month_name = $regex.replace("$m", '^\d{2} (.+)$', '\1')
+            }
 
             # GitHub uses two digits for the day. The display form does
             # not need the leading zero on the first nine days of a
-            # month, so trim that one case before inserting the value
-            # into the pattern.
+            # month, so trim that one case.
             #
             day = $regex.replace("$day", '^0(\d)$', '\1')
 
-            # Fill the structural date fields first and insert the
-            # translated month name last.
-            #
-            # The month name is free translated text. Delaying its
-            # insertion keeps that text out of the earlier placeholder
-            # searches, which means its contents can never accidentally
-            # look like one of our structural tokens.
-            #
-            date_text = $string.replace("$date_pattern", '{year}', "$year")
-            date_text = $string.replace("$date_text", '{day}', "$day")
-            date_text = $string.replace("$date_text", '{month}', "$month_name")
+            date_text = "$month_name $day, $year"
 
             # Start the download link at the release page. A release
             # still belongs in the archive when it does not carry the
@@ -850,10 +641,8 @@ in $path($<[1]): $published"
             # dangerous characters are '&' and the quote that could
             # terminate the attribute value.
             #
-            # date_text needs no corresponding pass. Its translated
-            # pieces came from XHTML and have already been serialized
-            # safely. The fields we inserted into that text ourselves
-            # contain decimal digits.
+            # date_text needs no corresponding pass. It is a month name
+            # of ours and decimal digits.
             #
             tag_text = $string.replace("$tag", '&', '&amp;')
             tag_text = $string.replace("$tag_text", '<', '&lt;')
@@ -901,9 +690,7 @@ in $path($<[1]): $published"
                 e = $string.replace("$e", '@date@', "$date")
                 e = $string.replace("$e", '@tag@', "$tag_text")
                 e = $string.replace("$e", '@notes-url@', "$notes_href")
-                e = $string.replace("$e", '@notes-text@', "$notes_label")
                 e = $string.replace("$e", '@download-url@', "$download_href")
-                e = $string.replace("$e", '@download-text@', "$download_label")
 
                 echo "$indent$e" >>$o
               }
@@ -939,76 +726,26 @@ config.iw4x_website.releases.repository"
   }}
 }
 
-# We need the same language alternation in a couple of places below. We
-# could construct it independently each time, though that would give us
-# two bits of code that are supposed to describe the same language set.
-#
-# So build it once here. LINGUAS contains the translated languages and,
-# as a result, does not contain English. Add it explicitly before
-# forming the alternation.
-#
-locales = $regex.merge(en $linguas, '(.+)', '\1', '|')
-
-# The sitemap has one URL entry for every language page, with each entry
-# naming the other language versions of the same document.
-#
-# It may be tempting to make the generated pages prerequisites here. The
-# sitemap never reads them though. All it needs is the language set and
-# the origin. Changing a sentence in fr.po cannot change sitemap.xml, so
-# depending on html{fr/index} would only make that edit rebuild
-# something whose contents are already known to be unchanged.
+# The sitemap lists our two pages.
 #
 xml{sitemap}:
 {
   install = data/www/
 }
 {{
-  # Neither of the two things we actually use to form the URLs is
-  # represented by a file prerequisite, so remember them in the depdb.
+  # The origin is the one thing we use that isn't represented by a file
+  # prerequisite, so remember it in the depdb.
   #
   depdb string "$url"
-  depdb string "$locales"
 
   diag gen $>
 
   o = $path($>)
 
-  # Start with the prologue and then append one entry per language.
-  # There is no intermediate format here and no external program
-  # producing the file for us, so writing the target directly keeps this
-  # recipe pleasantly simple.
-  #
   echo '<?xml version="1.0" encoding="UTF-8"?>' >$o
-  echo '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">' >>$o
-
-  # There are two documents, the homepage at /<lang> and the server
-  # browser at /<lang>/servers, so the path after the language is either
-  # empty or /servers.
-  #
-  for s: '' /servers
-  {
-    for l: en $linguas
-    {
-      echo "  <url>" >>$o
-      echo "    <loc>$url/$l$s</loc>" >>$o
-
-      # Now repeat the full alternate set for this URL. It looks a little
-      # repetitive when generated, but each entry has to describe its
-      # relation to every other language version, so there isn't really
-      # anything to factor out in the resulting XML.
-      #
-      for a: en $linguas
-      {
-        echo "    <xhtml:link rel=\"alternate\" hreflang=\"$a\" href=\"$url/$a$s\"/>" >>$o
-      }
-
-      # And use English for the language-neutral entry.
-      #
-      echo "    <xhtml:link rel=\"alternate\" hreflang=\"x-default\" href=\"$url/en$s\"/>" >>$o
-      echo "  </url>" >>$o
-    }
-  }
-
+  echo '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' >>$o
+  echo "  <url><loc>$url/</loc></url>" >>$o
+  echo "  <url><loc>$url/servers</loc></url>" >>$o
   echo '</urlset>' >>$o
 }}
 
@@ -1038,18 +775,11 @@ file{robots.txt}:
   echo "Sitemap: $url/sitemap.xml" >>$o
 }}
 
-# The language part of the URL belongs to the site itself, so keep the
-# matching server rules here with the rest of the site.
-#
 # Most of .htaccess is ordinary authored text and lives in htaccess.in.
-# The language alternation is the one part that is awkward to write
-# there, since it has to follow LINGUAS. So leave a @locales@ hole in
-# the template and fill it from the value above.
-#
-# The master server's origin is the same kind of thing. It follows
-# config.iw4x_website.servers.url and the CSP has to name it (see
-# build/root.build), so htaccess.in has a @servers-origin@ hole for it
-# as well. Note that the origin may be empty, which is why the hole sits
+# The master server's origin is the one part that is awkward to write
+# there. It follows config.iw4x_website.servers.url and the CSP has to
+# name it (see build/root.build), so htaccess.in has a @servers-origin@
+# hole for it. Note that the origin may be empty, which is why the hole sits
 # right after 'self' and we put the separating space in here.
 #
 file{.htaccess}: file{htaccess.in}
@@ -1057,10 +787,9 @@ file{.htaccess}: file{htaccess.in}
   install = data/www/
 }
 {{
-  # Changing LINGUAS changes $locales without changing htaccess.in, so
-  # remember the value explicitly. The same goes for the origin.
+  # Changing the configured URL changes the origin without changing
+  # htaccess.in, so remember the value explicitly.
   #
-  depdb string "$locales"
   depdb string "$servers_origin"
 
   diag gen $>
@@ -1069,8 +798,7 @@ file{.htaccess}: file{htaccess.in}
   if ("$servers_origin" != '')
     o = " $servers_origin"
 
-  sed -e "s,@locales@,$locales,g" -e "s,@servers-origin@,$o,g" \
-      $path($<) >$path($>)
+  sed -e "s,@servers-origin@,$o,g" $path($<) >$path($>)
 }}
 
 # 404.html and favicon.ico need no work at all. The @./ qualification is
@@ -1094,10 +822,8 @@ html{servers}@./: install = false
 # And finally collect the whole site under the directory target.
 #
 # Note that the server browser's script and its map thumbnails live in
-# server-list/ at the site root, since every language's /<lang>/servers
-# loads them from there. The directory is not called servers/, though. A
-# request for /servers, without a language, would then find a real
-# directory and so would not be sent on to /en/servers (see htaccess.in).
+# server-list/ at the site root. The directory is not called servers/,
+# since that is where the server browser page is.
 #
 ./: css{site} $pages xml{sitemap} $static inter/ three/ hero/ \
     server-list/ file{robots.txt .htaccess}

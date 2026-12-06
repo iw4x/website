@@ -2,14 +2,9 @@
 
 <!--
   This is the page Apache serves once a request has fallen through
-  everything else. At that point there isn't really a language to choose
-  from, so keep a single English copy at the site root rather than
-  trying to manufacture one per locale.
+  everything else.
 
-  That also means there is nothing for gettext to do here, which is why
-  this file isn't in po/POTFILES.
-
-  Now, unlike index.html, the build doesn't make another copy of this
+  Unlike index.html, the build doesn't make another copy of this
   file on the way out. It is installed exactly as written. So avoid
   anything that would need the configured origin substituted later and
   keep the links usable from the site root.
@@ -42,7 +37,7 @@
         </p>
         <div class="mt-10 flex flex-wrap justify-center gap-3">
           <a
-            href="/en"
+            href="/"
             class="inline-flex min-h-11 items-center justify-center border border-accent-edge bg-accent px-4 text-base font-semibold tracking-body text-accent-ink transition-[color,background-color,border-color] duration-150 ease-out hover:bg-accent-hover active:bg-accent-active"
             >Go to the homepage</a
           >

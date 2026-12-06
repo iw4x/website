@@ -1,8 +1,7 @@
 # Most of this is ordinary Apache configuration. The one bit we cannot
-# really write down here is the language alternation since that comes
-# from po/LINGUAS. The build substitutes @locales@ for us, which is nice
-# since the redirects then follow the pages without us having to
-# remember to update both.
+# really write down here is the master server's origin, which follows the
+# configuration. The build substitutes @servers-origin@ for us (see the
+# Content-Security-Policy below).
 #
 # There are a few assumptions about the surrounding Apache
 # configuration. AllowOverride needs to let us use Options, FileInfo,
@@ -16,8 +15,8 @@
 # some nearby file before the rewrite rules below ever see it.
 #
 # We also don't want directory listings. And turn DirectorySlash off
-# since we deliberately use /en rather than /en/ below. Letting mod_dir
-# add the slash would just mean undoing it again afterwards.
+# since we deliberately use /servers rather than /servers/ below. Letting
+# mod_dir add the slash would just mean undoing it again afterwards.
 #
 Options -MultiViews -Indexes
 DirectoryIndex index.html
@@ -107,8 +106,7 @@ AddType application/octet-stream .bin
   AddOutputFilterByType DEFLATE text/javascript application/json application/octet-stream
 </IfModule>
 
-# Keep the error page outside the language directories. By the time we
-# get here there may not be a useful language to choose anyway.
+# Every missing page gets the same error page.
 #
 ErrorDocument 404 /404.html
 
@@ -134,47 +132,23 @@ ErrorDocument 404 /404.html
   RewriteRule ^ %1 [R=308,L,QSA]
 
   # docs looks like part of this site in links, though the actual
-  # documentation lives on docs.iw4x.io. Accept the language-prefixed
-  # spelling too since a link may naturally inherit the current page
-  # prefix.
+  # documentation lives on docs.iw4x.io.
   #
-  RewriteRule ^(?:(?:@locales@)/)?docs$ https://docs.iw4x.io/ [R=307,L]
+  RewriteRule ^docs$ https://docs.iw4x.io/ [R=307,L]
 
-  # Now for requests that arrived without a language. At the moment we
-  # simply send those to English.
+  # The pages used to be under /en, and they are now at the site root.
+  # Links to the old addresses are out there, so send them on to the new
+  # ones for good: /en to /, and /en/servers to /servers.
   #
-  # The Vary may look a little early since we aren't choosing from
-  # Accept-Language yet. Still, if that becomes the choice later, shared
-  # caches must not reuse one locale redirect for everybody. Mark only
-  # the responses produced by these rules rather than every response
-  # from the site.
-  #
-  Header always set Vary "Accept-Language" "expr=reqenv('SITE_LOCALE_REDIRECT') != ''"
+  RewriteRule ^en(?:/(.*))?$ /$1 [R=308,L,QSA]
 
-  # The site root is the easy case.
-  #
-  RewriteRule ^$ /en [R=307,L,QSA,E=SITE_LOCALE_REDIRECT:1]
-
-  # The other case needs a little care. A path that already starts with
-  # one of our languages is fine as it is. A real file or directory is
-  # fine too since things such as site.css, favicon.ico and inter/ live
-  # outside the language directories.
-  #
-  # Anything still left is a page-like path without a language, so put
-  # it under /en.
-  #
-  RewriteCond %{REQUEST_URI} !^/(?:@locales@)(?:/|$)
-  RewriteCond %{REQUEST_FILENAME} !-f
-  RewriteCond %{REQUEST_FILENAME} !-d
-  RewriteRule ^(.*)$ /en/$1 [R=307,L,QSA,E=SITE_LOCALE_REDIRECT:1]
-
-  # Turning DirectorySlash off above leaves one last job for us. /en
-  # really is a directory on disk, but we don't want Apache to redirect
-  # it to /en/.
+  # Turning DirectorySlash off above leaves one last job for us.
+  # /servers really is a directory on disk, but we don't want Apache to
+  # redirect it to /servers/.
   #
   # So when a slashless request lands on a directory, quietly serve its
-  # index.html instead. This gives us the public /en spelling without
-  # involving another redirect.
+  # index.html instead. This gives us the public /servers spelling
+  # without involving another redirect.
   #
   RewriteCond %{REQUEST_FILENAME} -d
   RewriteRule ^(.*[^/])$ /$1/index.html [L,QSA]

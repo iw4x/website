@@ -1,33 +1,12 @@
 <!DOCTYPE html>
 
 <!--
-  This is the English page. Or, perhaps more precisely, this is the page from
-  which all the language pages are made. The build publishes it as /en/ and
-  then feeds the same document to msgfmt once for each language in
-  po/LINGUAS.
+  This is the homepage. The build publishes it as / with two changes: it
+  puts the configured origin in place of https://iw4x.io and the rows of
+  the release archive in place of its marker (see www/buildfile).
 
   There is deliberately no template language here. So, if we want to change
-  what the English page says, we change it here and then run
-
-    b '<config>/po/alias{update-po}'
-
-  to let gettext figure out what changed for the translators.
-
-  Now, there are two things about this file that are perhaps a little unusual
-  if one approaches it as ordinary HTML.
-
-  The first is that gettext reads it as XML (see po/its/iw4x.its). So let's
-  keep it as polyglot XHTML5. In practice this mostly means being a little
-  stricter than an HTML parser would require:
-
-    https://html.spec.whatwg.org/multipage/xhtml.html
-
-  The other is that msgfmt replaces element text but leaves attribute values
-  alone. This matters in a few places where we might otherwise be tempted to
-  put accessible text in an attribute. An aria-label on an icon
-  link, for example, would remain English in every translated page. So use a
-  hidden span instead and let gettext see the same text that a screen reader
-  will see.
+  what the page says, we change it here.
 -->
 
 <html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en">
@@ -48,9 +27,7 @@
     <meta name="theme-color" content="#f5f5f5" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#0a0a0a" media="(prefers-color-scheme: dark)" />
 
-    <link rel="canonical" href="https://iw4x.io/en" />
-    <link rel="alternate" hreflang="en" href="https://iw4x.io/en" />
-    <link rel="alternate" hreflang="x-default" href="https://iw4x.io/en" />
+    <link rel="canonical" href="https://iw4x.io/" />
 
     <link rel="preload" as="font" type="font/woff2" href="../inter/latin.woff2" crossorigin="anonymous" />
     <link rel="icon" href="../favicon.ico" sizes="any" />
@@ -90,7 +67,7 @@
 
           <li>
             <a
-              href="/en/servers"
+              href="/servers"
               class="inline-flex min-h-11 min-w-11 items-center justify-center text-sm tracking-body text-muted underline-offset-4 transition-[color] duration-150 ease-out hover:text-foreground hover:underline"
               >Find servers</a
             >
@@ -374,7 +351,7 @@
               <!--
                 The rows below are generated when the site is built, from the
                 iw4x-client release feed on GitHub. See www/buildfile for how,
-                and po/strings.html for the text they are written with.
+                and release-row.html for the markup of each.
               -->
               <ul class="border-t border-border sm:grid sm:auto-rows-fr">
                 <!--@releases@-->

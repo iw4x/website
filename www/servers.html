@@ -1,18 +1,13 @@
 <!DOCTYPE html>
 
 <!--
-  This is the server browser. It is translated the same way as index.html
-  (see the comment there), so the same two rules apply: keep it polyglot
-  XHTML5 and keep any text a reader sees in element text rather than in
-  an attribute.
+  This is the server browser. The build publishes it as /servers, the
+  same way as index.html (see the comment there).
 
-  The build publishes it as /<lang>/servers. Note that this is one level
-  deeper than the homepage, which is why the files at the site root are
-  referred to with ../../. That reaches them from the slashless URL that
-  our server uses as well as from the slashed one that a plain file
-  server redirects to, since a .. past the root stays at the root. Links
-  to the other pages are absolute and name /en. The build rewrites them
-  for each language.
+  Note that the files at the site root are referred to with ../../. That
+  reaches them from the slashless URL that our server uses as well as
+  from the slashed one that a plain file server redirects to, since a ..
+  past the root stays at the root.
 
   Unlike the rest of the site, this page doesn't work without script:
   the list is whatever the master server knows about at the moment it is
@@ -41,9 +36,7 @@
     <meta name="theme-color" content="#f5f5f5" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#0a0a0a" media="(prefers-color-scheme: dark)" />
 
-    <link rel="canonical" href="https://iw4x.io/en/servers" />
-    <link rel="alternate" hreflang="en" href="https://iw4x.io/en/servers" />
-    <link rel="alternate" hreflang="x-default" href="https://iw4x.io/en/servers" />
+    <link rel="canonical" href="https://iw4x.io/servers" />
 
     <link rel="preload" as="font" type="font/woff2" href="../../inter/latin.woff2" crossorigin="anonymous" />
     <link rel="icon" href="../../favicon.ico" sizes="any" />
@@ -67,7 +60,7 @@
         <ul class="flex flex-wrap items-center justify-center gap-x-5 gap-y-1 min-[30rem]:gap-x-7">
           <li>
             <a
-              href="/en"
+              href="/"
               class="inline-flex min-h-11 min-w-11 items-center justify-center text-sm tracking-body text-muted underline-offset-4 transition-[color] duration-150 ease-out hover:text-foreground hover:underline"
               >IW4x</a
             >
@@ -75,7 +68,7 @@
 
           <li>
             <a
-              href="/en/servers"
+              href="/servers"
               aria-current="page"
               class="inline-flex min-h-11 min-w-11 items-center justify-center text-sm tracking-body text-foreground underline underline-offset-4 transition-[color] duration-150 ease-out hover:text-foreground"
               >Find servers</a
@@ -84,7 +77,7 @@
 
           <li>
             <a
-              href="/en#servers"
+              href="/#servers"
               class="inline-flex min-h-11 min-w-11 items-center justify-center text-sm tracking-body text-muted underline-offset-4 transition-[color] duration-150 ease-out hover:text-foreground hover:underline"
               >Server hosting</a
             >
@@ -92,7 +85,7 @@
 
           <li>
             <a
-              href="/en#releases"
+              href="/#releases"
               class="inline-flex min-h-11 min-w-11 items-center justify-center text-sm tracking-body text-muted underline-offset-4 transition-[color] duration-150 ease-out hover:text-foreground hover:underline"
               >Release archive</a
             >
@@ -366,16 +359,9 @@
       </section>
 
       <!--
-        The text the script writes into the page. It lives here, rather than
-        in the script, so that gettext finds it and every language gets its
-        own. The script finds each string by its id and fills the {...}
-        fields in.
-
-        Note that the patterns put a number after a label (Players online:
-        12) rather than in a sentence (12 players online). A sentence would
-        need a form for each plural that a language has, which gettext could
-        give us but msgfmt has no way to choose between in an XML
-        document.
+        The text the script writes into the page. It lives here, with the
+        rest of the page's text, rather than in the script. The script finds
+        each string by its id and fills the {...} fields in.
       -->
       <div hidden="">
         <p id="servers-text-loading">Loading servers…</p>
@@ -484,7 +470,7 @@
 
           <li>
             <a
-              href="/en#download"
+              href="/#download"
               class="inline-flex min-h-11 items-center text-sm tracking-body text-muted transition-[color] duration-150 ease-out hover:text-foreground hover:underline"
               >Download IW4x</a
             >

@@ -13,7 +13,6 @@ testscript{*}:
   releases_count = $releases_count
   releases_asset = $releases_asset
 
-  linguas = $linguas
   xmllint = $xmllint
 }
 

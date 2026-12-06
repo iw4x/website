@@ -3,32 +3,6 @@
 : sources
 :
 {{
-  : hreflang-matches-linguas
-  :
-  {
-    echo en >=expected
-    for l: $linguas
-      echo $l >+expected
-
-    for f: index.html servers.html
-    {
-      sed -n -e 's%^ *<link rel="alternate" hreflang="([a-z]+)" .*%\1%p' \
-        $project_src/www/$f >=actual
-
-      diff expected actual
-    }
-  }
-
-  : every-language-has-a-catalogue
-  :
-  for l: $linguas
-    test -f $project_src/po/$(l).po
-
-  : catalogues-are-complete
-  :
-  for l: $linguas
-    msgfmt --check --output-file=- $project_src/po/$(l).po >- 2>-
-
   : tailwind-sources-match-scan
   :
   {
@@ -39,8 +13,11 @@
     release-row.html
     EOO
 
-    sed -n -e 's%^tailwind_scan = (.+)$%\1%p' $project_src/www/buildfile \
-      >'html{index servers 404} file{release-row.html}'
+    sed -n -e 's%^tailwind_scan = (.+) \\$%\1%p' $project_src/www/buildfile \
+      >'html{index}@./ html{servers}@./ html{404}@./'
+
+    sed -n -e 's%^ +(file\{release-row\.html\})$%\1%p' \
+      $project_src/www/buildfile >'file{release-row.html}'
   }
 
   # We have two scripts, the hero background on both pages and, on the
@@ -70,14 +47,8 @@
       sed -n -e 's%.*(<script).*%\1%p' $project_src/www/$f
   }
 
-  : no-translatable-attributes
-  :
-  for f: index.html servers.html
-    sed -n -e 's%.*(aria-label=).*%\1%p' $project_src/www/$f
-
-  # The server browser's script finds its text in the page by id, the
-  # same way the release archive finds its strings in po/strings.html.
-  # So every id that the script asks for has to be in the page.
+  # The server browser's script finds its text in the page by id. So
+  # every id that the script asks for has to be in the page.
   #
   : the-server-browser-has-every-string-its-script-looks-up
   :
@@ -138,60 +109,21 @@
   : the-row-uses-the-placeholders-the-build-fills
   :
   {
-    for p: @tag@ @date@ @date-text@ @notes-url@ @notes-text@ \
-           @download-url@ @download-text@
+    for p: @tag@ @date@ @date-text@ @notes-url@ @download-url@
     {
       sed -n -e "s%.*$p.*%found%p" $project_src/www/release-row.html >'found'
       sed -n -e "s%.*$p.*%found%p" $project_src/www/buildfile >'found'
     }
 
-    sed -e 's%@tag@%%g'           \
-        -e 's%@date-text@%%g'     \
-        -e 's%@date@%%g'          \
-        -e 's%@notes-url@%%g'     \
-        -e 's%@notes-text@%%g'    \
-        -e 's%@download-url@%%g'  \
-        -e 's%@download-text@%%g' \
+    sed -e 's%@tag@%%g'          \
+        -e 's%@date-text@%%g'    \
+        -e 's%@date@%%g'         \
+        -e 's%@notes-url@%%g'    \
+        -e 's%@download-url@%%g' \
         $project_src/www/release-row.html | \
       sed -n -e 's%.*(@[a-z-]+@).*%\1%p'
   }
 
-  : the-archive-text-has-every-string-the-build-looks-up
-  :
-  {
-    sed -n -e 's%^ *<p id="([a-z0-9-]+)">.*</p>$%\1%p' \
-      $project_src/po/strings.html >>EOO
-    release-date
-    release-month-01
-    release-month-02
-    release-month-03
-    release-month-04
-    release-month-05
-    release-month-06
-    release-month-07
-    release-month-08
-    release-month-09
-    release-month-10
-    release-month-11
-    release-month-12
-    release-changelog
-    release-download
-    EOO
-
-    sed -n -e 's%^ *<p id="release-date">.*[{]year[}].*</p>$%found%p' \
-      $project_src/po/strings.html >'found'
-
-    sed -n -e 's%^ *<p id="release-date">.*[{]month[}].*</p>$%found%p' \
-      $project_src/po/strings.html >'found'
-
-    sed -n -e 's%^ *<p id="release-date">.*[{]day[}].*</p>$%found%p' \
-      $project_src/po/strings.html >'found'
-  }
-
-  : the-archive-text-is-a-translation-input
-  :
-  sed -n -e 's%^(po/strings\.html)$%\1%p' $project_src/po/POTFILES \
-    >'po/strings.html'
 }}
 
 : build
@@ -215,7 +147,7 @@
   :
   {
     test -f $site/site.css
-    test -f $site/en/index.html
+    test -f $site/index.html
     test -f $site/404.html
     test -f $site/favicon.ico
     test -f $site/sitemap.xml
@@ -230,28 +162,20 @@
     test -f $site/buildfile == 1
     test -f $site/tailwind.css == 1
 
-    test -f $site/en/servers/index.html
+    test -f $site/servers/index.html
     test -f $site/server-list/main.js
     test -f $site/server-list/maps/index.json
     test -f $site/server-list/maps/mp_rust.webp
     test -f $site/server-list/buildfile == 1
 
     test -f $site/servers.html == 1
-    test -d $site/servers == 1
-    test -f $site/en/servers.html == 1
-    test -f $site/en/server-list/main.js == 1
-
-    for l: $linguas
-    {
-      test -f $site/$l/index.html
-      test -f $site/$l/servers/index.html
-    }
+    test -d $site/en == 1
   }
 
   : server-browser
   :
   {{
-    page = $site/en/servers/index.html
+    page = $site/servers/index.html
 
     : asks-the-configured-master-server
     :
@@ -276,7 +200,7 @@
   : release-archive
   :
   {{
-    page = $site/en/index.html
+    page = $site/index.html
 
     : has-one-row-per-published-release
     :
@@ -358,8 +282,6 @@
     :
     {
       test -f $site/release-row.html == 1
-      test -f $site/strings.html == 1
-      test -f $site/en/strings.html == 1
       test -f $site/releases.json == 1
     }
   }}
@@ -368,25 +290,23 @@
   :
   {
     test -f $project_src/www/site.css == 1
-    test -d $project_src/www/en == 1
-    test -f $project_src/po/iw4x.pot == 1
+    test -d $project_src/www/servers == 1
   }
 
-  : english-page-is-the-authored-document
+  : the-page-is-the-authored-document
   :
   {
     sed -n -e 's%^<html [^>]*lang="([a-z]+)" xml:lang="[a-z]+">$%\1%p' \
-      $site/en/index.html >'en'
+      $site/index.html >'en'
 
     sed -n -e 's%^ *>(Multiplayer client[^<]*)</p$%\1%p' \
-      $site/en/index.html >'Multiplayer client for Call of Duty: Modern Warfare 2.'
+      $site/index.html >'Multiplayer client for Call of Duty: Modern Warfare 2.'
   }
 
   : pages-are-servable-as-text-html
   :
-  for l: en $linguas
   {
-    for p: $l/index.html $l/servers/index.html
+    for p: index.html servers/index.html
     {
       sed -n -e 's%^(<!DOCTYPE html>)$%\1%p' $site/$p >'<!DOCTYPE html>'
 
@@ -401,54 +321,45 @@
 
   : published-pages-carry-only-our-scripts
   :
-  for l: en $linguas
   {
-    sed -n -e 's%^ *(<script.*)$%\1%p' $site/$l/index.html >>EOO
+    sed -n -e 's%^ *(<script.*)$%\1%p' $site/index.html >>EOO
     <script type="module" src="../hero/main.js"></script>
     EOO
 
-    sed -n -e 's%^ *(<script.*)$%\1%p' $site/$l/servers/index.html >>EOO
+    sed -n -e 's%^ *(<script.*)$%\1%p' $site/servers/index.html >>EOO
     <script type="module" src="../../hero/main.js"></script>
     <script type="module" src="../../server-list/main.js"></script>
     EOO
 
-    sed -n -e 's%.*( on[a-z]+=").*%\1%p' $site/$l/index.html
-    sed -n -e 's%.*( on[a-z]+=").*%\1%p' $site/$l/servers/index.html
+    sed -n -e 's%.*( on[a-z]+=").*%\1%p' $site/index.html
+    sed -n -e 's%.*( on[a-z]+=").*%\1%p' $site/servers/index.html
   }
 
   : internal-links-resolve
   :
   {
-    for l: en $linguas
-    {
-      sed -n -e 's%.*href="(/[^"#]*)".*%\1%p' $site/$l/index.html >=abs
-      sed -n -e 's%.*href="\.\./([^"#]+)".*%\1%p' $site/$l/index.html >=rel
+    sed -n -e 's%.*href="(/[^"#]*)".*%\1%p' $site/index.html >=abs
+    sed -n -e 's%.*href="\.\./([^"#]+)".*%\1%p' $site/index.html >=rel
 
-      for -n p <=abs
-        test -f $site$p/index.html
+    for -n p <=abs
+      test -f $site$p/index.html
 
-      for -n r <=rel
-        test -f $site/$r
+    for -n r <=rel
+      test -f $site/$r
 
-      # The server browser is one level deeper and so reaches the site
-      # root with ../../. It also links to the homepage of its own
-      # language, never to another one.
-      #
-      p = $site/$l/servers/index.html
+    # The server browser is one level deeper and so reaches the site root
+    # with ../../.
+    #
+    p = $site/servers/index.html
 
-      sed -n -e 's%.*href="(/[^"#]*)".*%\1%p' $p >=abs
-      sed -n -e 's%.*(href|src)="\.\./\.\./([^"#]+)".*%\2%p' $p >=rel
+    sed -n -e 's%.*href="(/[^"#]*)".*%\1%p' $p >=abs
+    sed -n -e 's%.*(href|src)="\.\./\.\./([^"#]+)".*%\2%p' $p >=rel
 
-      for -n a <=abs
-        test -f $site$a/index.html
+    for -n a <=abs
+      test -f $site$a/index.html
 
-      for -n r <=rel
-        test -f $site/$r
-
-      sed -n -e 's%.*href="/([a-z]+)[#/"].*%\1%p' $p >=langs
-
-      sed -e "s%^$l\$%%" langs | sed -n -e 's%^(.+)$%\1%p'
-    }
+    for -n r <=rel
+      test -f $site/$r
 
     sed -n -e 's%.*href="(/[^"#]*)".*%\1%p' $site/404.html >=abs
     sed -n -e 's%.*href="([a-z][^":#]*)".*%\1%p' $site/404.html >=rel
@@ -459,8 +370,7 @@
     for -n r <=rel
       test -f $site/$r
 
-    for l: en $linguas
-      sed -n -e 's%.*(rel="stylesheet" href="/).*%\1%p' $site/$l/index.html
+    sed -n -e 's%.*(rel="stylesheet" href="/).*%\1%p' $site/index.html
   }
 
   : stylesheet
@@ -478,9 +388,8 @@
 
     sed -n -e 's%.*(10rem_1fr).*%\1%p' $site/site.css >'10rem_1fr'
 
-    for l: en $linguas
-      sed -n -e 's%.*<link rel="stylesheet" href="([^"]+)" ?/>.*%\1%p' \
-        $site/$l/index.html >'../site.css'
+    sed -n -e 's%.*<link rel="stylesheet" href="([^"]+)" ?/>.*%\1%p' \
+      $site/index.html >'../site.css'
 
     sed -n -e 's%.*<link rel="stylesheet" href="([^"]+)" ?/>.*%\1%p' \
       $site/404.html >'../site.css'
@@ -490,11 +399,8 @@
   :
   ifn! $xmllint
   {
-    for l: en $linguas
-    {
-      $xmllint --noout $site/$l/index.html
-      $xmllint --noout $site/$l/servers/index.html
-    }
+    $xmllint --noout $site/index.html
+    $xmllint --noout $site/servers/index.html
 
     $xmllint --noout $site/404.html
     $xmllint --noout $site/sitemap.xml
@@ -512,9 +418,8 @@
     test -f $site/inter/latin.woff2
     test -f $site/inter/latin-ext.woff2
 
-    for l: en $linguas
-      sed -n -e 's%.*<link rel="preload" as="font" [^>]*href="([^"]+)".*%\1%p' \
-        $site/$l/index.html >'../inter/latin.woff2'
+    sed -n -e 's%.*<link rel="preload" as="font" [^>]*href="([^"]+)".*%\1%p' \
+      $site/index.html >'../inter/latin.woff2'
 
     sed -n -e 's%.*(fonts[.]googleapis[.]com).*%\1%p' $site/site.css
     sed -n -e 's%.*(fonts[.]gstatic[.]com).*%\1%p' $site/site.css
@@ -533,171 +438,24 @@
       $site/inter/LICENSE >'SIL OPEN FONT LICENSE Version 1.1'
   }
 
-  : sitemap-lists-every-page-in-every-language
+  : sitemap-lists-both-pages
   :
-  {
-    echo en >=expected
-    for l: $linguas
-      echo $l >+expected
-    echo en/servers >+expected
-    for l: $linguas
-      echo $l/servers >+expected
+  sed -n -e 's%^ *<url><loc>https://iw4x\.io(/[a-z]*)</loc></url>$%\1%p' \
+    $site/sitemap.xml >>EOO
+    /
+    /servers
+    EOO
 
-    sed -n -e 's%^ *<loc>https://iw4x\.io/([a-z/]+)</loc>$%\1%p' \
-      $site/sitemap.xml >=actual
-
-    diff expected actual
-  }
-
-  : server-rules-know-every-language
+  # The pages used to be under /en, and old links to them are sent on.
+  #
+  : old-addresses-are-sent-on
   :
-  sed -n -e 's%.*\!\^/\(\?:([a-z|]+)\).*%\1%p' $site/.htaccess \
-    >"$regex.merge(en $linguas, '(.+)', '\1', '|')"
+  sed -n -e 's%^ *RewriteRule (\^en.*)$%\1%p' $site/.htaccess \
+    >'^en(?:/(.*))?$ /$1 [R=308,L,QSA]'
 
   -$* $out/ 2>>~%EOE%
     %info: dir\{.+\} is up to date%
     EOE
-}}
-
-: translation
-:
-{{
-  +$* 'configure:' $project_src/@$~/cfg/       \
-     "config.iw4x_website.releases=$releases" \
-     &$~/cfg/*** >! 2>!
-
-  +$* 'dist:' $~/cfg/ "config.dist.root=$~/dist" config.dist.uncommitted=true \
-     &$~/dist/*** >! 2>!
-
-  +find $~/dist -mindepth 1 -maxdepth 1 -type d | set -n authored [dir_path]
-
-  : a-catalogue-produces-a-translated-page
-  :
-  {
-    cp -r $authored src
-
-    cat <<EOI >=src/po/zz.po
-    msgid ""
-    msgstr ""
-    "MIME-Version: 1.0\n"
-    "Content-Type: text/plain; charset=UTF-8\n"
-    "Content-Transfer-Encoding: 8bit\n"
-    "Language: zz\n"
-
-    msgid "Multiplayer client for Call of Duty: Modern Warfare 2."
-    msgstr "ZZ TAGLINE"
-
-    msgid "IW4x on Discord"
-    msgstr "ZZ DISCORD"
-
-    msgid "{month} {day}, {year}"
-    msgstr "{day}. {month} {year}"
-
-    msgid "January"
-    msgstr "ZZ-Januar"
-
-    msgid "June"
-    msgstr "ZZ-Juni"
-
-    msgid "November"
-    msgstr "ZZ-November"
-
-    msgid "December"
-    msgstr "ZZ-Dezember"
-
-    msgid "Changelog"
-    msgstr "ZZ-CHANGELOG"
-
-    msgid "Download"
-    msgstr "ZZ-DOWNLOAD"
-
-    msgid "Join"
-    msgstr "ZZ-JOIN"
-
-    msgid "Bots: {count}"
-    msgstr "ZZ-BOTS {count}"
-    EOI
-
-    echo zz >=src/po/LINGUAS
-
-    $* 'configure:' $~/src/@$~/out/                             \
-       "config.iw4x_website.tailwind=$tailwind"                 \
-       "config.iw4x_website.tailwind.checksum=$tailwind_sha256" \
-       "config.iw4x_website.releases=$releases"                 \
-       &$~/out/*** >! 2>!
-
-    $* $~/out/ >! 2>!
-
-    page = $~/out/www/zz/index.html
-
-    sed -n -e 's%^<html [^>]*lang="([a-z]+)" xml:lang="[a-z]+">$%\1%p' \
-      $page >'zz'
-
-    sed -n -e 's%^ *<link rel="canonical" href="https://iw4x\.io/([a-z]+)"/>$%\1%p' \
-      $page >'zz'
-
-    sed -n -e 's%^ *(<script.*)$%\1%p' $page >>EOO
-    <script type="module" src="../hero/main.js"></script>
-    EOO
-
-    sed -n -e 's%.*(<(script|div|span)( [^>]*)?/>).*%\1%p' $page
-
-    sed -n -e 's%.*>(ZZ TAGLINE)</p>.*%\1%p' $page >'ZZ TAGLINE'
-
-    sed -n -e 's%.*>(ZZ DISCORD)</a>.*%\1%p' $page >'ZZ DISCORD'
-
-    sed -n -e 's%.*>(IW4)<span class="text-wordmark-accent">x</span>.*%\1%p' \
-      $page >'IW4'
-
-    sed -n -e 's%.*>([0-9]+\. ZZ-[A-Za-z]+ [0-9]{4}).*%\1%p' $page >>EOO
-    24. ZZ-Dezember 2026
-    3. ZZ-November 2026
-    8. ZZ-Juni 2026
-    7. ZZ-Juni 2026
-    1. ZZ-Januar 2026
-    EOO
-
-    sed -n -e 's%.*>(ZZ-CHANGELOG).*%\1%p' $page >>EOO
-    ZZ-CHANGELOG
-    ZZ-CHANGELOG
-    ZZ-CHANGELOG
-    ZZ-CHANGELOG
-    ZZ-CHANGELOG
-    EOO
-
-    sed -n -e 's%.*<span translate="no" [^>]*>(r8999)</span>.*%\1%p' \
-      $page >'r8999'
-
-    sed -n -e 's%^(<!DOCTYPE html>)$%\1%p' $page >'<!DOCTYPE html>'
-    sed -n -e 's%^(<[?]xml).*%\1%p' $page
-    sed -n -e 's%^[^<].*( xml:lang=").*%\1%p' $page
-
-    sed -n -e 's%.*href="(/zz/servers)".*%\1%p' $page >'/zz/servers'
-
-    # The server browser goes through the same msgfmt pass, which leaves
-    # rather more of its elements empty than the homepage does: the table
-    # body, the announcer, and the cells of the row template.
-    #
-    servers = $~/out/www/zz/servers/index.html
-
-    sed -n -e 's%^<html [^>]*lang="([a-z]+)" xml:lang="[a-z]+">$%\1%p' \
-      $servers >'zz'
-
-    sed -n -e 's%^ *<link rel="canonical" href="https://iw4x\.io/([a-z/]+)"/>$%\1%p' \
-      $servers >'zz/servers'
-
-    sed -n -e 's%.*(<(script|div|span|p|tbody|td)( [^>]*)?/>).*%\1%p' $servers
-
-    sed -n -e 's%.*<span>(ZZ-JOIN)</span>.*%\1%p' $servers >'ZZ-JOIN'
-
-    sed -n -e 's%^ *<p id="servers-text-bots">(.+)</p>$%\1%p' $servers \
-      >'ZZ-BOTS {count}'
-
-    sed -n -e 's%.*data-src="([^"]+)".*%\1%p' $servers \
-      >'https://master.iw4x.io/v1/servers/iw4x?protocol=153'
-
-    sed -n -e 's%.*href="/(en)[#/"].*%\1%p' $servers
-  }
 }}
 
 : dependency-tracking
@@ -711,47 +469,6 @@
      &$~/dist/*** >! 2>!
 
   +find $~/dist -mindepth 1 -maxdepth 1 -type d | set -n authored [dir_path]
-
-  : changing-a-catalogue-rebuilds-only-that-language
-  :
-  {
-    cp -r $authored src
-
-    for l: zz zy
-    cat <<EOI >=src/po/$(l).po
-    msgid ""
-    msgstr ""
-    "MIME-Version: 1.0\n"
-    "Content-Type: text/plain; charset=UTF-8\n"
-    "Content-Transfer-Encoding: 8bit\n"
-
-    msgid "Multiplayer client for Call of Duty: Modern Warfare 2."
-    msgstr "PLACEHOLDER TAGLINE"
-    EOI
-
-    cat <<EOI >=src/po/LINGUAS
-    zz
-    zy
-    EOI
-
-    $* 'configure:' $~/src/@$~/out/                             \
-       "config.iw4x_website.tailwind=$tailwind"                 \
-       "config.iw4x_website.tailwind.checksum=$tailwind_sha256" \
-       "config.iw4x_website.releases=$releases"                 \
-       &$~/out/*** >! 2>!
-
-    $* $~/out/ >! 2>!
-
-    sed -i -e 's%^msgstr "PLACEHOLDER TAGLINE"$%msgstr "zz CHANGED"%' src/po/zz.po
-
-    $* $~/out/ 2>>~%EOE%
-      %msgfmt .+po/zz/html\{strings\}%
-      %gen .+www/zz/(servers/)?html\{index\}%
-      %gen .+www/zz/(servers/)?html\{index\}%
-      EOE
-
-    sed -n -e 's%.*(zz CHANGED).*%\1%p' $~/out/www/zz/index.html >'zz CHANGED'
-  }
 
   : changing-a-page-rebuilds-the-stylesheet
   :
@@ -776,50 +493,6 @@
     sed -n -e 's%.*(\.slashed-zero).*%\1%p' $~/out/www/site.css >'.slashed-zero'
   }
 
-  : removing-a-language-removes-its-page
-  :
-  {
-    cp -r $authored src
-
-    for l: zz zy
-    cat <<EOI >=src/po/$(l).po
-    msgid ""
-    msgstr ""
-    "MIME-Version: 1.0\n"
-    "Content-Type: text/plain; charset=UTF-8\n"
-    "Content-Transfer-Encoding: 8bit\n"
-
-    msgid "Multiplayer client for Call of Duty: Modern Warfare 2."
-    msgstr "PLACEHOLDER TAGLINE"
-    EOI
-
-    cat <<EOI >=src/po/LINGUAS
-    zz
-    zy
-    EOI
-
-    $* 'configure:' $~/src/@$~/out/                             \
-       "config.iw4x_website.tailwind=$tailwind"                 \
-       "config.iw4x_website.tailwind.checksum=$tailwind_sha256" \
-       "config.iw4x_website.releases=$releases"                 \
-       &$~/out/*** >! 2>!
-
-    $* $~/out/ >! 2>!
-
-    test -f $~/out/www/zy/index.html
-
-    $* 'clean:' $~/out/ >! 2>!
-
-    sed -i -e 's%^zy$%%' src/po/LINGUAS
-
-    $* $~/out/ >! 2>!
-
-    test -f $~/out/www/zy/index.html == 1
-    test -f $~/out/www/zz/index.html
-
-    sed -n -e 's%^ *<loc>https://iw4x\.io/(zy)</loc>$%\1%p' $~/out/www/sitemap.xml
-  }
-
   : cleaning-removes-every-generated-file
   :
   {
@@ -831,17 +504,17 @@
 
     $* $~/out/ >! 2>!
 
-    test -f $~/out/www/en/index.html
+    test -f $~/out/www/index.html
+    test -f $~/out/www/servers/index.html
     test -f $~/out/www/site.css
-    test -f $~/out/po/iw4x.pot
     test -f $~/out/www/releases.json
 
     $* 'clean:' $~/out/ >! 2>!
 
-    test -f $~/out/www/en/index.html == 1
+    test -f $~/out/www/index.html == 1
+    test -f $~/out/www/servers/index.html == 1
     test -f $~/out/www/site.css == 1
     test -f $~/out/www/sitemap.xml == 1
-    test -f $~/out/po/iw4x.pot == 1
 
     test -f $~/out/www/releases.json == 1
   }
@@ -935,7 +608,7 @@
 
     $* $~/out/ >! 2>!
 
-    sed -n -e 's%.*(r8999).*%\1%p' $~/out/www/en/index.html >>EOO
+    sed -n -e 's%.*(r8999).*%\1%p' $~/out/www/index.html >>EOO
     r8999
     r8999
     r8999
@@ -945,7 +618,7 @@
 
     $* $~/out/ >! 2>!
 
-    sed -n -e 's%.*(r7777).*%\1%p' $~/out/www/en/index.html >>EOO
+    sed -n -e 's%.*(r7777).*%\1%p' $~/out/www/index.html >>EOO
     r7777
     r7777
     r7777
@@ -965,7 +638,7 @@
     $* $~/out/ >! 2>!
 
     sed -n -e 's%.*(<li class="grid gap-x-8).*%row%p' \
-      $~/out/www/en/index.html >>EOO
+      $~/out/www/index.html >>EOO
     row
     row
     EOO
@@ -984,7 +657,7 @@
     $* $~/out/ >! 2>!
 
     sed -n -e 's%.*href="(https://cdn\.example\.org/[^"]+)".*%\1%p' \
-      $~/out/www/en/index.html \
+      $~/out/www/index.html \
       >'https://cdn.example.org/get?file=iw4x.pdb&amp;release=r9003'
   }
 
@@ -1080,11 +753,11 @@
       EOE
 
     $* $~/out/ 2>>~%EOE%
-      %gen .+en/(servers/)?html\{index\}%
-      %gen .+en/(servers/)?html\{index\}%
+      %gen .+www/(servers/)?html\{index\}%
+      %gen .+www/(servers/)?html\{index\}%
       EOE
 
-    sed -n -e 's%.*(r7777).*%\1%p' $~/out/www/en/index.html >>EOO
+    sed -n -e 's%.*(r7777).*%\1%p' $~/out/www/index.html >>EOO
     r7777
     r7777
     r7777
@@ -1108,7 +781,7 @@
     $* $~/out/ >! 2>!
 
     sed -n -e 's%.*data-src="([^"]*)".*%\1%p' \
-      $~/out/www/en/servers/index.html \
+      $~/out/www/servers/index.html \
       >'https://m.example.org:8080/list?a=1&amp;b=&quot;2&quot;'
 
     sed -n -e 's%.*connect-src ([^;]*);.*%\1%p' $~/out/www/.htaccess \
@@ -1128,7 +801,7 @@
     $* $~/out/ >! 2>!
 
     sed -n -e 's%.*data-src="([^"]*)".*%\1%p' \
-      $~/out/www/en/servers/index.html >'/servers.json'
+      $~/out/www/servers/index.html >'/servers.json'
 
     sed -n -e 's%.*connect-src ([^;]*);.*%\1%p' $~/out/www/.htaccess \
       >"'self'"
@@ -1159,8 +832,8 @@
       2>=log
 
     sed -n -e 's%^gen .+(file\{\.htaccess\})$%\1%p' log >'file{.htaccess}'
-    sed -n -e 's%^gen .+(en/servers/html\{index\})$%\1%p' log \
-      >'en/servers/html{index}'
+    sed -n -e 's%^gen .+www/(servers/html\{index\})$%\1%p' log \
+      >'servers/html{index}'
   }
 }}
 
@@ -1194,8 +867,6 @@
            www/server-list/buildfile www/server-list/maps/index.json    \
            www/server-list/maps/mp_rust.webp                            \
            tools/server-list/previews.py                                \
-           po/buildfile po/LINGUAS po/POTFILES po/strings.html          \
-           po/its/iw4x.its po/its/iw4x.loc                              \
            upstream/tailwind/tailwind.build                             \
            upstream/iw4x-client/releases.build                          \
            www/inter/buildfile www/inter/latin.woff2                    \
@@ -1212,21 +883,16 @@
            tests/buildfile tests/testscript tests/releases.json
       test -f $authored/$f
 
-    for l: $linguas
-      test -f $authored/po/$(l).po
-
     test -f $authored/www/site.css == 1
-    test -f $authored/po/iw4x.pot == 1
-    test -d $authored/www/en == 1
+    test -d $authored/www/servers == 1
 
     test -f $authored/www/releases.json == 1
-    test -d $authored/po/en == 1
+    test -d $authored/po == 1
 
     test -d $authored/.git == 1
     test -d $authored/.bdep == 1
 
     find $authored -name tailwindcss
-    find $authored -name '*.pot'
   }
 
   : rebuilds-and-installs-to-the-same-site
@@ -1241,18 +907,9 @@
     $* $~/out/ >! 2>!
     $* 'install:' $~/out/ "config.install.root=$~/stage" &$~/stage/*** >! 2>!
 
-    for f: site.css en/index.html en/servers/index.html 404.html \
+    for f: site.css index.html servers/index.html 404.html \
            sitemap.xml robots.txt .htaccess server-list/main.js
       diff "$~/../checkout-stage/share/iw4x-website/www/$f" \
            "$~/stage/share/iw4x-website/www/$f"
-
-    for l: $linguas
-    {
-      diff "$~/../checkout-stage/share/iw4x-website/www/$l/index.html" \
-           "$~/stage/share/iw4x-website/www/$l/index.html"
-
-      diff "$~/../checkout-stage/share/iw4x-website/www/$l/servers/index.html" \
-           "$~/stage/share/iw4x-website/www/$l/servers/index.html"
-    }
   }
 }}

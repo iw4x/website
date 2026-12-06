@@ -1,4 +1,4 @@
-// The server browser on /<lang>/servers.
+// The server browser on /servers.
 //
 // We ask the master server for the servers it knows about, the same list
 // the game's own browser starts from, and show it as a table that can be
@@ -65,8 +65,8 @@ const clock = new Intl.DateTimeFormat (lang, {timeStyle: 'short'});
 const collator = new Intl.Collator (lang, {sensitivity: 'base', numeric: true});
 
 // Return the text with the given id from the page, with its {...} fields
-// filled in from values. The text is in the page so that it gets
-// translated with the rest of it (see servers-text-* in servers.html).
+// filled in from values. The text is in the page with the rest of the
+// page's text (see servers-text-* in servers.html).
 //
 function text (id, values = {})
 {

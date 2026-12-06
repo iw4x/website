@@ -3,21 +3,15 @@
 This repository contains the source of the IW4x website at
 [iw4x.io](https://iw4x.io).
 
-Each language is published as two pages, the homepage at `/<lang>` and
-the server browser at `/<lang>/servers`. Everything a browser loads is
-produced by [`build2`](https://build2.org) from the files kept here.
-There are two scripts. The hero background draws a multiplayer map with
+The site is two pages, the homepage at `/` and the server browser at
+`/servers`. Everything a browser loads is produced by
+[`build2`](https://build2.org) from the files kept here. There are two
+scripts. The hero background draws a multiplayer map with
 [three.js](https://threejs.org). It only decorates, and the page reads
 the same without it. The server browser asks the IW4x master server for
 the servers that are up and lists them, which no static page could do.
 Everything is still static files, so a web server that serves static
 files is all the site requires.
-
-The English pages, `www/index.html` and `www/servers.html`, hold all
-user-visible text. Translations are
-[GNU gettext](https://www.gnu.org/software/gettext/) PO catalogues in
-`po/`, and translated pages are generated from those same English
-documents.
 
 ## Repository layout
 
@@ -25,12 +19,6 @@ documents.
 buildfile                project-wide build definition
 manifest                 package metadata
 build/                   project-wide build system files
-po/                      translations and gettext configuration
-  LINGUAS                the languages we publish
-  POTFILES               the files translatable text is extracted from
-  strings.html           the text of the generated release archive rows
-  its/                   ITS rules describing what in the HTML is translatable
-  <lang>.po              one catalogue per language named in LINGUAS
 tests/                   the test suite
   releases.json          the release feed the tests use in place of the live one
 tools/hero/              regenerating the hero scenes from the game's files
@@ -38,10 +26,10 @@ tools/server-list/       regenerating the server browser's map thumbnails
 upstream/tailwind/       the Tailwind CSS CLI release selection and checksums
 upstream/iw4x-client/    the iw4x-client release feed selection
 www/                     the website sources
-  index.html             the English homepage, the source of every other homepage
-  servers.html           the English server browser, likewise
+  index.html             the homepage
+  servers.html           the server browser
   release-row.html       the markup for one row of the release archive
-  404.html               the error page, which is not translated
+  404.html               the error page
   tailwind.css           the authored stylesheet
   htaccess.in            the Apache configuration template
   favicon.ico
@@ -55,19 +43,17 @@ www/                     the website sources
 ```
 
 Note that the build writes nothing into the source tree. Anything that
-appears under `www/` in the output directory is generated, and so is
-`po/iw4x.pot`. A checkout together with an empty output directory
+appears under `www/` in the output directory is generated. A checkout together with an empty output directory
 reproduces the published site.
 
 ## Prerequisites
 
 | Requirement                                                          | Notes                                                               |
 |----------------------------------------------------------------------|---------------------------------------------------------------------|
-| [build2 toolchain](https://build2.org/install.xhtml) 0.18.0 or later | provides `b`, `bpkg` and `bdep`                                     |
-| GNU gettext 0.23 or later                                            | `xgettext`, `msgfmt`, `msgmerge`; `msginit` to start a new language |
-| `curl`                                                               | to acquire the Tailwind CSS CLI and the release feed                |
-| network access to `github.com` and `api.github.com`                  | likewise, unless you supply the CLI and the feed yourself           |
-| `xmllint` (libxml2), optional                                        | enables the well-formedness checks in the test suite                |
+| [build2 toolchain](https://build2.org/install.xhtml) 0.18.0 or later | provides `b`, `bpkg` and `bdep`                           |
+| `curl`                                                               | to acquire the Tailwind CSS CLI and the release feed      |
+| network access to `github.com` and `api.github.com`                  | likewise, unless you supply the CLI and the feed yourself |
+| `xmllint` (libxml2), optional                                        | enables the well-formedness checks in the test suite      |
 
 Apache needs a few modules that are normally part of the standard
 installation but may not be enabled by default. We use `mod_rewrite`,
@@ -78,13 +64,7 @@ installation but may not be enabled by default. We use `mod_rewrite`,
 $ sudo a2enmod rewrite headers deflate filter dir negotiation
 ```
 
-The gettext version is perhaps the less obvious requirement here.
-`msgfmt --replace-text` first appeared in 0.23, and that release also
-changed the escaping between `xgettext` and `msgfmt`. So using an older
-gettext may appear to work for part of the build but will not produce
-the site correctly.
-
-There is no similar prerequisite for Tailwind. The build downloads the
+There is no prerequisite for Tailwind. The build downloads the
 Tailwind CSS CLI it needs, so there is nothing to install for it by
 hand.
 
@@ -122,13 +102,13 @@ configured build system, read `b <operation>` as
 the same way. For example,
 
 ```
-$ b 'po/pot{iw4x}'
+$ b 'www/alias{update-releases}'
 ```
 
 becomes
 
 ```
-$ b './po/@../website-build/po/pot{iw4x}'
+$ b './www/@../website-build/www/alias{update-releases}'
 ```
 
 ### Building the site
@@ -151,10 +131,8 @@ www/
   robots.txt
   sitemap.xml
   .htaccess
-  en/index.html
-  en/servers/index.html
-  fr/index.html         one directory per language in po/LINGUAS
-  fr/servers/index.html
+  index.html
+  servers/index.html
   inter/
   three/
   hero/
@@ -172,15 +150,14 @@ $ cd /tmp/iw4x-preview/share/iw4x-website/www
 $ python3 -m http.server 8080
 ```
 
-Then open <http://localhost:8080/en/>. Note that the output directory has
+Then open <http://localhost:8080/>. Note that the output directory has
 none of the static files, so serving it shows the page without its fonts
 and hero scene.
 
 Note that this serves the files without the generated `.htaccess`, so
-the redirects described there are not in effect. Browse to `/en/` and
-`/fr/` directly.
+the redirects described there are not in effect.
 
-The server browser at `/en/servers/` asks the master server for its
+The server browser at `/servers/` asks the master server for its
 list, which only answers pages on the origins it allows (see below). To
 try the page locally, serve a copy of the list from the preview itself:
 
@@ -204,13 +181,10 @@ temporary directory and then inspects the result, which makes it slower
 than a build. Run it before opening a pull request.
 
 The suite holds the source tree and the published site to their
-invariants. Every language named in `LINGUAS` has a catalogue that
-passes `msgfmt --check`. The `hreflang` alternates in `www/index.html`
-and `www/servers.html` agree with `LINGUAS`. No page carries scripting
-other than the hero module and, on the server browser, its own script.
-Every string the server browser's script looks up is in the page. Every
-internal link resolves to a file that was installed, and the server
-browser links to the homepage of its own language. The configured master
+invariants. No page carries scripting other than the hero module and,
+on the server browser, its own script. Every string the server browser's
+script looks up is in the page. Every internal link
+resolves to a file that was installed. The configured master
 server ends up in the page and in the CSP. A distribution of the project
 rebuilds to the same site as a checkout.
 
@@ -219,8 +193,7 @@ fixed set of releases to check and keeps it off the network. Drafts and
 prereleases do not appear in the archive, nor do releases beyond the
 configured row count. A release without the configured asset links its
 release page. A tag or a URL from the feed is escaped before it reaches
-the page. A translated page writes its dates and button labels in its
-own language. The build stops on a feed that is not a release list, on a
+the page. The build stops on a feed that is not a release list, on a
 feed with no releases to publish and on a release whose `published_at`
 is not a date.
 
@@ -277,7 +250,7 @@ prerequisite changed and rebuilds the pages made from it.
 
 ### The server browser
 
-`/<lang>/servers` lists the servers that the IW4x master server knows
+`/servers` lists the servers that the IW4x master server knows
 about. Unlike the release archive, the list is not part of the build:
 `www/server-list/main.js` asks for it from the reader's browser each
 time the page is opened and whenever the reader presses Refresh. Each row
@@ -330,7 +303,7 @@ artwork.
 Each visit shows one multiplayer map, picked at random, behind the hero.
 The maps are those named in `www/hero/shots.json`, which also says where
 the camera goes and how each map is graded. To look at a particular map,
-add `?hero=<map>` to the page URL, for example `/en/?hero=mp_rust`.
+add `?hero=<map>` to the page URL, for example `/?hero=mp_rust`.
 
 The bundles in `www/hero/maps/` are generated, but not by the build.
 Their input is a dump of the game's own fastfiles, which we cannot carry
@@ -370,9 +343,6 @@ change them for that build.
 | `config.iw4x_website.xmllint`             | *(none)*                 | Path to `xmllint`. Enables the well-formedness tests.                                                                                                |
 | `config.iw4x_website.curl`                | `curl`                   |                                                                                                                                                      |
 | `config.iw4x_website.chmod`               | `chmod`                  |                                                                                                                                                      |
-| `config.iw4x_website.xgettext`            | `xgettext`               |                                                                                                                                                      |
-| `config.iw4x_website.msgfmt`              | `msgfmt`                 |                                                                                                                                                      |
-| `config.iw4x_website.msgmerge`            | `msgmerge`               |                                                                                                                                                      |
 
 For example, to build against a Tailwind CLI you already have:
 
@@ -381,224 +351,23 @@ $ b config.iw4x_website.tailwind=/usr/local/bin/tailwindcss \
     config.iw4x_website.tailwind.checksum=dc61b3ac6b8c9ca874c0cc4c57b2409791a64c5540404ca5f5367360babc313a
 ```
 
-## Translating
-
-Translations are ordinary PO catalogues. The
-[gettext manual](https://www.gnu.org/software/gettext/manual/html_node/PO-Files.html)
-documents the file format.
-
-Translating the site requires no HTML and no build. Build the site when
-you want to see your translation in place, which is worth doing once
-before you submit it.
-
-### What is translatable
-
-`po/its/iw4x.its` holds the rules and `po/POTFILES` names the files they
-are applied to. The translatable text is the element text in the body of
-those files together with the page title.
-
-Text that a reader sees lives in element text. Note that `msgfmt`
-replaces element text and leaves attribute values alone, so an
-accessible name written as an `aria-label` would stay English on every
-translated page. The page uses a visually hidden `<span>` where such a
-name is needed. One attribute stays English as a consequence, the page
-description in `<meta name="description">`.
-
-An element marked `translate="no"` carries a name and stays as it is.
-The IW4x wordmark and the client names, `IW4x` and `IW4x (mm)`, are
-marked this way. Inline SVG is excluded as well, since the icons carry
-no text.
-
-`po/strings.html` is the second translation input named in `POTFILES`.
-It holds the text used by the generated release rows, which have no
-authored copy in `www/index.html`. The file is never served. The build
-finds each string by its `id`, and the test suite checks that those ids
-stay in sync with the ones the build uses.
-
-The server browser has text of this kind as well, which its script
-writes into the page. It is kept in `www/servers.html` itself, in the
-hidden paragraphs with ids starting with `servers-text-`, so it reaches
-the catalogue with the rest of the page. Leave the `{...}` fields as
-they are and move them to where your language puts them. Note that
-these strings give a number after a label (`Players online: {players}`)
-rather than in a sentence, since a sentence would need a plural form
-that the page cannot choose.
-
-`release-date` is a format string. The build replaces `{year}`,
-`{month}` and `{day}` with the corresponding parts of the release date.
-Translate the pattern by arranging those fields in the order used by the
-language. For example, German may use `{day}. {month} {year}`.
-
-The twelve `release-month-NN` strings provide the value substituted for
-`{month}`. Use the form of the month name that belongs in a date, since
-some languages use a different form there from the one used when naming
-the month by itself.
-
-`www/404.html` is served outside the language directories and is not
-translated.
-
-An untranslated or fuzzy entry falls back to the English text, so a
-partial translation is publishable. A language whose catalogue is half
-done shows English for the rest.
-
-### Adding a new language
-
-Say we want to add French. Build the message template first. It is
-generated from the English pages and is not kept in version control:
-
-```
-$ b 'po/pot{iw4x}'
-```
-
-Create the catalogue from it:
-
-```
-$ msginit --no-translator                               \
-          --no-wrap                                     \
-          --input=../website-build/iw4x-website/po/iw4x.pot \
-          --locale=fr                                   \
-          --output-file=po/fr.po
-```
-
-Open `po/fr.po` and correct its header before translating anything:
-
-```
-"Last-Translator: Your Name <you@example.com>\n"
-"Content-Type: text/plain; charset=UTF-8\n"
-```
-
-`msginit` writes `charset=ASCII`. `msgfmt` then rejects the catalogue as
-soon as it holds an accented character, so change the charset to `UTF-8`
-now.
-
-Name the language in `po/LINGUAS`, one code per line:
-
-```
-fr
-```
-
-A language code is a plain lowercase ISO 639-1 code such as `fr`, `de`
-or `pl`. Region subtags such as `pt-BR` are not supported by the page
-generation or by the server rules. Open an issue if you need one.
-
-Add the matching `hreflang` alternate to the `<head>` of
-`www/index.html` and of `www/servers.html`. This is the one HTML edit a
-new language needs:
-
-```html
-<link rel="alternate" hreflang="en" href="https://iw4x.io/en" />
-<link rel="alternate" hreflang="fr" href="https://iw4x.io/fr" />
-<link rel="alternate" hreflang="x-default" href="https://iw4x.io/en" />
-```
-
-In `www/servers.html` each of these ends in `/servers`, as in
-`https://iw4x.io/fr/servers`.
-
-Keep the alternates in the order of `LINGUAS`, with `en` first and
-`x-default` last. Note that the test suite compares the two sequences in
-order, so a mismatch fails immediately. Leave the hardcoded
-`https://iw4x.io` origin in place. The build substitutes it, and for
-the same reason the links between the two pages name `/en`, which the
-build rewrites for each language.
-
-Build and look at the result:
-
-```
-$ b
-$ b test:
-```
-
-The French pages appear at `../website-build/iw4x-website/www/fr/index.html`
-and `../website-build/iw4x-website/www/fr/servers/index.html`.
-
-### Translating a catalogue
-
-Edit the `msgstr` of each entry. Any PO editor works, as does a plain
-text editor.
-
-```
-#: www/index.html:80 www/index.html:126
-msgid "Documentation"
-msgstr "Documentation"
-```
-
-A `#:` comment naming several locations means the same English string
-appears more than once in the pages and is translated once for all of
-them. Open the file at one of those lines when the surrounding context
-is unclear.
-
-Markup that appears inside a message stays intact together with its
-attributes. The `msgid` is the authority for what that markup is, and
-only the text around it changes.
-
-Names are left alone. `IW4x` and `IW4x (mm)` are marked untranslatable
-and do not reach the catalogue. The page title is the one message that
-spells the name, and its `msgstr` stays empty unless your language
-spells `IW4x` differently.
-
-Remove the `#, fuzzy` marker from an entry once you have checked its
-translation. Note that a fuzzy entry is ignored and the page falls back
-to English.
-
-Check your work before committing:
-
-```
-$ msgfmt --check --output-file=- po/fr.po
-$ b test:
-```
-
-### Keeping catalogues up to date
-
-The catalogues have to follow the English pages when they change. An
-explicit target carries out that merge, since an ordinary build never
-rewrites a file a translator authored:
-
-```
-$ b 'po/alias{update-po}'
-```
-
-This regenerates the template from the English pages and merges it into
-every catalogue named in `LINGUAS`. A catalogue may gain untranslated
-entries. An entry whose English text was edited is marked `#, fuzzy` and
-keeps its previous `msgid` alongside as `#|`, which shows the
-translator what changed. Both kinds fall back to English until someone
-gets to them.
-
-Run this as part of the same change when you edit the English text in
-`www/index.html` or `www/servers.html`, so that the catalogues do not
-drift.
-
 ## Submitting a change
 
 Work happens on [github.com/iw4x/website](https://github.com/iw4x/website)
 through pull requests.
 
 Fork the repository and branch off `main`, naming the branch after what
-it does, such as `fr-translation`. Make your change and run `b test:`. A
+it does, such as `server-browser-ping`. Make your change and run `b test:`. A
 pull request is expected to arrive with a passing test suite. Say so in
 the description when a failure looks unrelated to your change. Write a
 short imperative commit summary under about 70 characters and use the
 body to explain why the change is being made when that is not obvious.
-`Add French translation` is a good summary for a new language. Push the
-branch and open a pull request describing the change.
-
-A translation pull request carries the catalogue, its `LINGUAS` entry
-and the `hreflang` alternate. Note that `po/iw4x.pot` and everything
-else the build generates stays out of version control by design, so
-leave those files out of the commit.
-
-The build runs `xgettext` and `msgmerge` with `--no-wrap` so that
-message text stays on one line and a diff stays readable. Turn off any
-reflowing your PO editor performs. Leave the whitespace of the English
-pages untouched where your change does not reach it.
-
-Editing the English text means updating the catalogues in the same
-commit, as described above. Translators see the affected entries as
-fuzzy and follow up.
+Push the branch and open a pull request describing the change. Note that
+everything the build generates stays out of version control by design,
+so leave those files out of the commit.
 
 Open an issue first when you are unsure whether a change is wanted. This
-holds for a change to the design of the page or to the set of languages
-we publish.
+holds for a change to the design of the page in particular.
 
 ## Licence
 
