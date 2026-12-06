@@ -60,39 +60,6 @@ let pump = 0;              // The requestAnimationFrame() of the next ask.
 let canvas_el = null;      // The canvas the worker draws into.
 let drawing = false;       // Whether a frame is being drawn.
 
-// The rows of the canvas (in CSS pixels from its top) that can be seen,
-// for the worker to draw only those. The canvas is the height of the
-// viewport and centered in #hero, so on a page with a short hero (the
-// server browser's is 20rem) most of it is cut off, and once the reader
-// scrolls, so is whatever went above the viewport.
-//
-// We keep the geometry from the last layout (see track()) and work with
-// scrollY alone each frame, which unlike measuring the elements doesn't
-// make the browser lay the page out. Note also the margin: the browser
-// scrolls the page on its own, ahead of us, so a frame drawn for where the
-// viewport was has to cover a little more than it.
-//
-let hero_top = 0;          // Of #hero, in the document.
-let hero_height = 0;
-let canvas_height = 0;
-
-function track ()
-{
-  hero_top = hero.getBoundingClientRect ().top + scrollY;
-  hero_height = hero.offsetHeight;
-  canvas_height = canvas_el?.clientHeight ?? 0;
-}
-
-function clip ()
-{
-  const m = innerHeight / 4;
-  const top = hero_top + (hero_height - canvas_height) / 2;
-  const a = Math.max (scrollY - m, hero_top);
-  const b = Math.min (scrollY + innerHeight + m, hero_top + hero_height);
-
-  return [Math.max (0, a - top), Math.min (canvas_height, b - top)];
-}
-
 function ask ()
 {
   pump = requestAnimationFrame (ask);
@@ -100,7 +67,7 @@ function ask ()
   if (!drawing)
   {
     drawing = true;
-    worker.postMessage ({type: 'frame', clip: clip ()});
+    worker.postMessage ({type: 'frame'});
   }
 }
 
@@ -211,11 +178,16 @@ function start_worker (container)
     ? asked
     : names[Math.floor (Math.random () * names.length)];
 
-  // The canvas is as large as the viewport (see _shell.scss), so that is
-  // the size of the drawing buffer, at a pixel ratio of at most 1.5, which
-  // on a screen of twice the density is a little over half of its pixels.
-  // The scene sits under a scrim, where the difference doesn't show, and
-  // the pixels we don't draw are time the GPU has for everything else.
+  // The canvas is as large as the viewport (see _shell.scss), and we draw
+  // it at the screen's pixel ratio, uncapped. At any lower ratio the
+  // browser has to scale each frame up to fit, and the picture then looks
+  // soft, even under the scrim.
+  //
+  // @@ That is a lot of pixels for a weak GPU on a dense screen, and we no
+  //    longer step down for it. If it turns out to matter, then measure
+  //    the GPU's time (EXT_disjoint_timer_query_webgl2, where there is
+  //    one). The spacing between frames, which we used to go by, moves
+  //    whenever the browser hiccups, and stepped down for no reason.
   //
   const canvas = document.createElement ('canvas');
   canvas_el = canvas;
@@ -266,7 +238,7 @@ function start_worker (container)
                 shot: shots[name],
                 width: canvas.clientWidth || innerWidth,
                 height: canvas.clientHeight || innerHeight,
-                dpr: Math.min (devicePixelRatio || 1, 1.5),
+                dpr: devicePixelRatio || 1,
                 running: false};
 
   worker.postMessage (init, [offscreen]);
@@ -276,10 +248,8 @@ function start_worker (container)
   //
   let pending = 0;
 
-  new ResizeObserver (track).observe (hero);
   new ResizeObserver (() =>
   {
-    track ();
     cancelAnimationFrame (pending);
     pending = requestAnimationFrame (() =>
     {

@@ -15,10 +15,7 @@
 //   {type: 'init', canvas, base, shot, width, height, dpr, running}
 //   {type: 'resize', width, height}
 //   {type: 'run', running}
-//   {type: 'frame', clip}      draw the next frame, if running, but only
-//                              the rows from clip[0] to clip[1] (in CSS
-//                              pixels from the top), the ones the page
-//                              can show
+//   {type: 'frame'}            draw the next frame, if running
 //
 // and the ones we send:
 //
@@ -73,30 +70,20 @@ function place (camera, shot, t)
   camera.lookAt (target[0], target[1], target[2]);
 }
 
-// We draw at most 60 frames a second, which a desktop GPU keeps up with
-// easily, and which a display faster than 60Hz gets as well: more frames
-// would cost a whole scene each for a camera that moves slowly (a sweep
-// takes minutes), which is GPU time the page doesn't then have.
+// We draw at most 30 frames a second. The camera takes minutes over a
+// sweep, so a faster rate would hardly show, while each frame costs a
+// whole scene of GPU time that the page's animations then go without.
 //
-// The interval is a little short of a frame at that rate, since the
-// frames the page asks for are not exactly evenly spaced, and with the
-// exact interval we would skip every other one and draw at half the rate.
+// The interval is a few milliseconds shorter than a frame, since the
+// page's requests are not evenly spaced: with the exact interval we would miss
+// every other one and end up drawing at half the rate.
 //
-let rate = 60;
+const rate = 30;
 
 function interval ()
 {
   return 1000 / rate - 4;
 }
-
-// If we can't keep up with the rate, then we draw fewer pixels, a quarter
-// of the pixel ratio at a time, down to the lowest below, and only then
-// fewer frames, 30 a second. The scene is under a scrim, where a softer
-// picture doesn't show much, and a steady one matters more than a sharp
-// one, or one that moves a little more smoothly.
-//
-const lowest_dpr = 0.75;
-const lowest_rate = 30;
 
 let scene = null;
 let shot = null;
@@ -107,11 +94,6 @@ let wanted = false;        // Whether the page wants us running.
 let clock = 0;
 let prev = 0;
 let last = 0;
-
-// The durations of the recent frames, for the adaptation above.
-//
-let slow = 0;
-let fast = 0;
 
 function resize ()
 {
@@ -128,7 +110,7 @@ function resize ()
   scene.resize (w, h, dpr);
 }
 
-function draw (now, clip = null)
+function draw (now)
 {
   const dt = Math.min ((now - prev) / 1000, 0.1);
   prev = now;
@@ -137,57 +119,19 @@ function draw (now, clip = null)
     clock += dt;
 
   place (scene.camera, shot, clock);
-  scene.render (clock, clip);
+  scene.render (clock);
 }
 
-function tick (now, clip)
+function tick (now)
 {
-  const elapsed = now - last;
-
-  if (elapsed < interval ())
+  if (now - last < interval ())
     return;
-
-  // Count the frames that came well late (under four fifths of the rate,
-  // so under 48 a second at 60) and those that were on time, and step down
-  // after a run of late ones. A single late frame is probably the page
-  // doing something heavy, which is no reason to change anything.
-  //
-  if (last !== 0)
-  {
-    if (elapsed > 1000 / (rate * 0.8))
-    {
-      slow++;
-      fast = 0;
-    }
-    else if (++fast > 60)
-      slow = 0;
-
-    if (slow > 20)
-    {
-      slow = 0;
-
-      if (dpr > lowest_dpr)
-      {
-        dpr = Math.max (lowest_dpr, dpr - 0.25);
-        resize ();
-      }
-      else if (rate > lowest_rate)
-        rate = lowest_rate;
-    }
-  }
 
   last = now;
-
-  // Nothing of the scene can be seen, which the page normally tells us by
-  // stopping us, but it may take a frame or two to get here.
-  //
-  if (clip[1] - clip[0] < 1)
-    return;
-
-  draw (now, clip);
+  draw (now);
 }
 
-function run (go, redraw = true)
+function run (go)
 {
   if (go === running)
     return;
@@ -196,14 +140,6 @@ function run (go, redraw = true)
 
   if (go)
     prev = last = performance.now ();
-  else if (redraw)
-  {
-    // The frames we drew while running only covered what could be seen
-    // then (see tick()), and what we leave up now has to do for wherever
-    // the reader scrolls next, so draw all of it.
-    //
-    draw (performance.now ());
-  }
 }
 
 async function init (m)
@@ -219,19 +155,13 @@ async function init (m)
   m.canvas.addEventListener ('webglcontextlost', (e) =>
   {
     e.preventDefault ();
-    run (false, false);
+    run (false);
     postMessage ({type: 'lost'});
   });
 
-  // Multisampling costs every pixel several samples, which is a lot of
-  // fill for what it smooths: at a pixel ratio of 1.5 (the most the page
-  // gives us) the pixels are already small enough that edges look fine
-  // without it, under the scrim at any rate. Note that the context can't
-  // change this later, so it goes by the pixel ratio we start at.
-  //
   scene = await create_scene (m.canvas, {base: m.base,
                                          params: shot.grade,
-                                         antialias: dpr < 1.5});
+                                         antialias: true});
 
   // Start at a random point of the shot so that repeat visits open on
   // different views. Without motion this is also the still frame we show.
@@ -276,11 +206,11 @@ onmessage = (e) =>
     }
     case 'frame':
     {
-      // Note that we say drawn even when we didn't draw (not running yet,
-      // or not anymore), so that the page is never left waiting.
+      // Note that we say drawn even when we didn't draw (before we run, and
+      // after we stop), so that the page is never left waiting.
       //
       if (scene !== null && running)
-        tick (performance.now (), m.clip);
+        tick (performance.now ());
 
       postMessage ({type: 'drawn'});
       break;

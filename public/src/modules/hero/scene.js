@@ -773,8 +773,6 @@ export async function create_scene (canvas, options = {})
     sky.updateMatrixWorld ();
   };
 
-  const size = new THREE.Vector2 ();
-
   // Size the drawing buffer to w by h CSS pixels at a pixel ratio of dpr.
   // The canvas element itself is sized by CSS (see _shell.scss).
   //
@@ -786,26 +784,13 @@ export async function create_scene (canvas, options = {})
     camera.updateProjectionMatrix ();
   }
 
-  // Draw the scene at time t (in seconds): all of it, or with clip only
-  // the rows from clip[0] to clip[1], in CSS pixels from the top. The rest
-  // of the drawing buffer is left as it is, which the browser shows as
-  // black, so they should be rows it can't show anyway.
+  // Draw the scene at time t (in seconds).
   //
-  function render (t, clip = null)
+  function render (t)
   {
     for (const s of scrolling)
       s.uv_scroll.value.set (s.rate[0] * t, s.rate[1] * t);
 
-    // Note that three.js takes the scissor box in CSS pixels, from the
-    // bottom.
-    //
-    if (clip !== null)
-    {
-      const h = renderer.getSize (size).y;
-      renderer.setScissor (0, h - clip[1], size.x, clip[1] - clip[0]);
-    }
-
-    renderer.setScissorTest (clip !== null);
     renderer.render (scene, camera);
 
     // Alpha to coverage leaves the cutout alpha in the drawing buffer, and
